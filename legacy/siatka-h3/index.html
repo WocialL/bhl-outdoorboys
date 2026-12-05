@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Siatka: panel sztabu (H3)</title>
+  <style>
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, sans-serif;
+    }
+
+    #map {
+      height: 100%;
+    }
+
+    #panel {
+      position: absolute;
+      z-index: 1000;
+      top: 12px;
+      right: 12px;
+      width: 280px;
+      background: #fff;
+      color: #13202c;
+      border: 1px solid #c5d0da;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+
+    #panel h1 {
+      font-size: 16px;
+      margin: 0 0 8px;
+    }
+
+    #panel p {
+      margin: 6px 0;
+    }
+
+    #panel button {
+      min-height: 40px;
+      padding: 0 12px;
+      margin: 4px 6px 0 0;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 2px solid #0a5fb8;
+      background: #0a5fb8;
+      color: #fff;
+    }
+
+    #panel button.secondary {
+      background: #fff;
+      color: #0a5fb8;
+    }
+
+    .a {
+      color: #0f7d5a;
+      font-weight: 600;
+    }
+
+    .b {
+      color: #0a5fb8;
+      font-weight: 600;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="map"></div>
+  <div id="panel">
+    <h1>Siatka: panel sztabu</h1>
+    <p><span class="a">Kliknięcie</span>: telefon A zaznacza przeszukane komórki.<br>
+      <span class="b">Prawy przycisk</span>: telefon B robi to samo, osobno.
+    </p>
+    <button id="clear" class="secondary">Wyczyść</button>
+    <button id="paint" class="secondary">Malowanie: wyłączone</button>
+    <p id="stats"></p>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>

@@ -1,0 +1,19 @@
+# `docker compose up` -> Go server + SQLite database on a named volume, http://localhost:8080
+services:
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      SIATKA_ADDR: ":8080"
+      SIATKA_DB: /data/siatka.db
+      SIATKA_ROOM_TTL_DAYS: "14"
+      # Set to "1" only behind a trusted reverse proxy that sets X-Forwarded-For (needed for per-IP rate limits).
+      SIATKA_TRUST_PROXY: "0"
+    volumes:
+      - siatka-data:/data
+    restart: unless-stopped
+volumes:
+  siatka-data:

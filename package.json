@@ -1,0 +1,10 @@
+{
+  "name": "siatka",
+  "private": true,
+  "workspaces": ["packages/*", "tools/*"],
+  "scripts": {
+    "test": "npm run test -w @siatka/core && npm run test -w @siatka/bots",
+    "typecheck": "npm run typecheck -w @siatka/core",
+    "vectors": "npm run vectors -w @siatka/core"
+  }
+}

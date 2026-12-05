@@ -1,0 +1,238 @@
+{
+  "description": "Siatka protocol v1 conformance vectors. Regenerate: npm run vectors -w @siatka/core. Consumers: packages/core (vitest), server/internal/proto (go test).",
+  "room": {
+    "rid": "0102030405060708",
+    "secret": "101112131415161718191a1b1c1d1e1f",
+    "invite": "S1.AQECAwQFBgcIEBESExQVFhcYGRobHB0eHx8sWMAMQTUADAtWZWN0b3IgUm9vbQ",
+    "macKey": "dc5a387c2577c8a64a9571b015233f9b0e44ce72c1ae54f6d945afd7dd7c4ec8",
+    "token": "f20736d91875680db15bcc72feb99fcd",
+    "name": "Vector Room",
+    "originLatE7": 523000000,
+    "originLngE7": 205600000
+  },
+  "varints": [
+    {
+      "value": "0",
+      "hex": "00"
+    },
+    {
+      "value": "1",
+      "hex": "01"
+    },
+    {
+      "value": "127",
+      "hex": "7f"
+    },
+    {
+      "value": "128",
+      "hex": "8001"
+    },
+    {
+      "value": "255",
+      "hex": "ff01"
+    },
+    {
+      "value": "300",
+      "hex": "ac02"
+    },
+    {
+      "value": "16384",
+      "hex": "808001"
+    },
+    {
+      "value": "2147483648",
+      "hex": "8080808008"
+    },
+    {
+      "value": "4294967301",
+      "hex": "8580808010"
+    }
+  ],
+  "badVarints": [
+    "8000",
+    "ffffffffffffffffffff01",
+    "80"
+  ],
+  "cells": [
+    {
+      "hex": "8c1f523236c95ff",
+      "valid12": true,
+      "valid11": false,
+      "parent11": "8b1f523236c9fff",
+      "parent10": "8a1f523236cffff"
+    },
+    {
+      "hex": "8c1f523236c91ff",
+      "valid12": true,
+      "valid11": false,
+      "parent11": "8b1f523236c9fff",
+      "parent10": "8a1f523236cffff"
+    },
+    {
+      "hex": "8c1f523236c9bff",
+      "valid12": true,
+      "valid11": false,
+      "parent11": "8b1f523236c9fff",
+      "parent10": "8a1f523236cffff"
+    },
+    {
+      "hex": "8c1f523ad4a41ff",
+      "valid12": true,
+      "valid11": false,
+      "parent11": "8b1f523ad4a4fff",
+      "parent10": "8a1f523ad4a7fff"
+    },
+    {
+      "hex": "8b1f523236cbfff",
+      "valid12": false,
+      "valid11": true,
+      "parent11": "8b1f523236cbfff",
+      "parent10": "8a1f523236cffff"
+    },
+    {
+      "hex": "0",
+      "valid12": false,
+      "valid11": false,
+      "parent11": null,
+      "parent10": null
+    },
+    {
+      "hex": "88c1f523236c95ff",
+      "valid12": false,
+      "valid11": false,
+      "parent11": null,
+      "parent10": null
+    },
+    {
+      "hex": "8c1f523236c95f8",
+      "valid12": false,
+      "valid11": false,
+      "parent11": null,
+      "parent10": null
+    }
+  ],
+  "ops": [
+    {
+      "name": "cover",
+      "author": "0101010101010101",
+      "seq": 1,
+      "lc": 1,
+      "type": 1,
+      "payload": "04ffa3b29bb2a4fde0088008800c80ccf6ce08",
+      "raw": "01010101010101010101011304ffa3b29bb2a4fde0088008800c80ccf6ce0812dad7205315b999"
+    },
+    {
+      "name": "alert",
+      "author": "0101010101010101",
+      "seq": 2,
+      "lc": 2,
+      "type": 2,
+      "payload": "03011f2c58c00c41350080e2cfaa06534f533a206e6f6761",
+      "raw": "01010101010101010202021803011f2c58c00c41350080e2cfaa06534f533a206e6f6761a5ab187ed598fc0d"
+    },
+    {
+      "name": "resolve",
+      "author": "0202020202020202",
+      "seq": 2,
+      "lc": 4,
+      "type": 3,
+      "payload": "010101010101010102",
+      "raw": "02020202020202020204030901010101010101010291d6e974c3e6f36a"
+    },
+    {
+      "name": "manual",
+      "author": "0202020202020202",
+      "seq": 1,
+      "lc": 7,
+      "type": 4,
+      "payload": "08b1f523236cbfff02",
+      "raw": "02020202020202020107040908b1f523236cbfff02feb97bb17addced5"
+    },
+    {
+      "name": "unknown",
+      "author": "0303030303030303",
+      "seq": 1,
+      "lc": 3,
+      "type": 77,
+      "payload": "010203",
+      "raw": "030303030303030301034d03010203798dc2ebe58dfbeb"
+    }
+  ],
+  "tamperedCover": "01010101010101010101011304ffa3b29bb2a4fde0088008800c80ccf6ce0812dad7205315b966",
+  "frames": [
+    {
+      "name": "hello",
+      "hex": "01010102030405060708f20736d91875680db15bcc72feb99fcd02010101010101010102020202020202020201"
+    },
+    {
+      "name": "sync",
+      "hex": "01020102030405060708020101010101010101020202020202020202010501010101010101010101011304ffa3b29bb2a4fde0088008800c80ccf6ce0812dad7205315b99901010101010101010202021803011f2c58c00c41350080e2cfaa06534f533a206e6f6761a5ab187ed598fc0d02020202020202020204030901010101010101010291d6e974c3e6f36a02020202020202020107040908b1f523236cbfff02feb97bb17addced5030303030303030301034d03010203798dc2ebe58dfbeb"
+    },
+    {
+      "name": "ops",
+      "hex": "010301020304050607080101010101010101010202021803011f2c58c00c41350080e2cfaa06534f533a206e6f6761a5ab187ed598fc0d"
+    },
+    {
+      "name": "vector",
+      "hex": "0104010203040506070802010101010101010102020202020202020201"
+    },
+    {
+      "name": "error",
+      "hex": "010501020304050607080261757468"
+    },
+    {
+      "name": "presence",
+      "hex": "01060102030405060708010101010101010101031f2c58c00c4135000880e2cfaa0604416e6961b861990f4356838c"
+    }
+  ],
+  "presence": {
+    "author": "0101010101010101",
+    "pn": 3,
+    "nick": "Ania",
+    "raw": "0101010101010101031f2c58c00c4135000880e2cfaa0604416e6961b861990f4356838c"
+  },
+  "state": [
+    {
+      "name": "all-ops",
+      "ops": [
+        "01010101010101010101011304ffa3b29bb2a4fde0088008800c80ccf6ce0812dad7205315b999",
+        "01010101010101010202021803011f2c58c00c41350080e2cfaa06534f533a206e6f6761a5ab187ed598fc0d",
+        "02020202020202020204030901010101010101010291d6e974c3e6f36a",
+        "02020202020202020107040908b1f523236cbfff02feb97bb17addced5",
+        "030303030303030301034d03010203798dc2ebe58dfbeb"
+      ],
+      "expected": {
+        "cover": [
+          "8c1f523236c91ff",
+          "8c1f523236c95ff",
+          "8c1f523236c9bff",
+          "8c1f523ad4a41ff"
+        ],
+        "manual": [
+          {
+            "cell": "8b1f523236cbfff",
+            "mode": 2,
+            "lc": 7,
+            "author": "0202020202020202"
+          }
+        ],
+        "alerts": [],
+        "resolved": [
+          "0101010101010101:2"
+        ]
+      }
+    }
+  ],
+  "childrenOfDisplayCell": {
+    "cell11": "8b1f523236cbfff",
+    "children12": [
+      "8c1f523236cb1ff",
+      "8c1f523236cb3ff",
+      "8c1f523236cb5ff",
+      "8c1f523236cb7ff",
+      "8c1f523236cb9ff",
+      "8c1f523236cbbff",
+      "8c1f523236cbdff"
+    ]
+  }
+}

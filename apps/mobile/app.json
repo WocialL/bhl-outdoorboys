@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Siatka",
+    "slug": "siatka",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "siatka",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "pl.siatka.app",
+      "infoPlist": {
+        "UIBackgroundModes": ["location"],
+        "NSLocationWhenInUseUsageDescription": "Siatka zapisuje, które fragmenty terenu przeszedłeś, aby nikt nie przeszukiwał ich drugi raz.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Zezwól „zawsze”, aby zapisywać pokrycie terenu, gdy telefon jest w kieszeni.",
+        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
+      }
+    },
+    "android": {
+      "package": "pl.siatka.app",
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "CAMERA"]
+    },
+    "plugins": [
+      ["expo-camera", { "cameraPermission": "Aparat służy do skanowania kodu QR akcji." }],
+      ["expo-location", { "isAndroidBackgroundLocationEnabled": true, "isAndroidForegroundServiceEnabled": true }],
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }],
+      "expo-sqlite"
+    ]
+  }
+}
