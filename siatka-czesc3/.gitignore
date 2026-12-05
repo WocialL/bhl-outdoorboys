@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.vs/
+*.user
+*.log
+.env
+.env.*
