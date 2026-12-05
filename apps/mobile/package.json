@@ -6,15 +6,16 @@
   "scripts": {
     "start": "expo start --dev-client",
     "ios": "expo run:ios",
-    "android": "expo run:android",
+    "android": "node scripts/android.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@expo-google-fonts/manrope": "^0.4.3",
     "@gorhom/bottom-sheet": "^5.2.14",
+    "@maplibre/maplibre-react-native": "^11.5.2",
     "@noble/hashes": "^1.8.0",
     "@siatka/core": "file:../../packages/core",
-    "expo": "latest",
+    "expo": "~58.1.1",
     "expo-battery": "~58.0.4",
     "expo-build-properties": "~58.0.12",
     "expo-camera": "~58.0.14",
@@ -26,10 +27,9 @@
     "expo-sqlite": "~58.0.18",
     "expo-task-manager": "~58.0.15",
     "h3-js": "^4.5.0",
-    "react": "latest",
-    "react-native": "latest",
+    "react": "19.3.1",
+    "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
-    "react-native-maps": "1.29.11",
     "react-native-qrcode-svg": "^6.3.57",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
@@ -38,6 +38,7 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "@types/geojson": "^7946.0.16"
   }
 }

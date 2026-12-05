@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Share, StyleSheet, Text, TextInput, View } from 'react-native';
-import MapView, { Circle, Marker } from 'react-native-maps';
+import { GeoJSONSource, Layer, Marker } from '@maplibre/maplibre-react-native';
+import BaseMap, { circlePolygon } from '../components/BaseMap';
 import QRCode from 'react-native-qrcode-svg';
 import * as h3 from 'h3-js';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,30 +42,19 @@ export default function CreateRoomScreen({ onCreated, onBack }: Props) {
 
   return (
     <View style={styles.root}>
-      <MapView
-        style={StyleSheet.absoluteFill}
-        initialRegion={{ latitude: START.lat, longitude: START.lng, latitudeDelta: 0.03, longitudeDelta: 0.03 }}
-        onPress={(e) => {
-          if (pkg) return;
-          const { latitude, longitude } = e.nativeEvent.coordinate;
-          setIpp({ lat: latitude, lng: longitude });
-        }}
-      >
+      <BaseMap center={START} zoom={14} onPress={(p) => { if (!pkg) setIpp(p); }}>
         {ipp && (
-          <>
-            <Circle
-              center={{ latitude: ipp.lat, longitude: ipp.lng }}
-              radius={radiusM}
-              strokeColor={colors.primary}
-              strokeWidth={3}
-              fillColor="rgba(52,209,134,0.18)"
-            />
-            <Marker coordinate={{ latitude: ipp.lat, longitude: ipp.lng }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-              <View style={styles.ipp} />
-            </Marker>
-          </>
+          <GeoJSONSource id="area" data={circlePolygon(ipp, radiusM)}>
+            <Layer id="area-fill" type="fill" paint={{ 'fill-color': 'rgba(52,209,134,0.18)' }} />
+            <Layer id="area-line" type="line" paint={{ 'line-color': colors.primary, 'line-width': 3 }} />
+          </GeoJSONSource>
         )}
-      </MapView>
+        {ipp && (
+          <Marker id="ipp" lngLat={[ipp.lng, ipp.lat]} anchor="center">
+            <View style={styles.ipp} />
+          </Marker>
+        )}
+      </BaseMap>
 
       <KeyboardAvoidingView style={styles.kav} behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>

@@ -1,9 +1,11 @@
 const { getDefaultConfig } = require('expo/metro-config');
+const fs = require('fs');
 const path = require('path');
 
-// @siatka/core is a TypeScript workspace package outside this folder: let Metro watch and resolve it.
-const root = path.resolve(__dirname, '../..');
+// @siatka/core is a TypeScript package linked from outside this folder (file: dependency). Resolve its real
+// location through the node_modules link, so this works both in the repo and in the Windows short-path build copy.
+const core = fs.realpathSync(path.resolve(__dirname, 'node_modules/@siatka/core'));
 const config = getDefaultConfig(__dirname);
-config.watchFolders = [path.resolve(root, 'packages/core')];
-config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules'), path.resolve(root, 'node_modules')];
+config.watchFolders = [core];
+config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 module.exports = config;

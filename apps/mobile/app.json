@@ -23,7 +23,9 @@
       ["expo-camera", { "cameraPermission": "Aparat służy do skanowania kodu QR akcji." }],
       ["expo-location", { "isAndroidBackgroundLocationEnabled": true, "isAndroidForegroundServiceEnabled": true }],
       ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }],
-      "expo-sqlite"
+      "expo-sqlite",
+      "@maplibre/maplibre-react-native",
+      "./plugins/with-short-cxx-dir"
     ]
   }
 }

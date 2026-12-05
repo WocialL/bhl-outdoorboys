@@ -8,3 +8,4 @@ server/bin/
 *.db
 *.db-*
 .DS_Store
+*.apk

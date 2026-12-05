@@ -1,5 +1,5 @@
 // Package proto implements Siatka sync protocol v1 (see docs/PROTOCOL.md).
-// It must stay byte-for-byte compatible with packages/core; protocol/vectors/v1.json is the referee.
+// It must stay byte-for-byte compatible with packages/core; docs/protocol-vectors.json is the referee.
 package proto
 
 import (
@@ -79,7 +79,7 @@ func (r *Reader) U64() uint64 {
 func (r *Reader) Uvarint() uint64 {
 	var result uint64
 	var shift uint
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		b := r.U8()
 		if r.Err != nil {
 			return 0

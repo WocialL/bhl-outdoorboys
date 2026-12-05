@@ -4,7 +4,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const SERVER_DIR = resolve(import.meta.dirname, '../../../server');
+const SERVER_DIR = resolve(import.meta.dirname, '../../../../server');
 let built: string | null = null;
 
 /** Compiles the Go server once per process and returns the binary path. */

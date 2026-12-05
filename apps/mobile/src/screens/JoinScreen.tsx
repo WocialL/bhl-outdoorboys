@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
-import MapView from 'react-native-maps';
+import BaseMap from '../components/BaseMap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BigButton from '../components/BigButton';
 import StatusPill from '../components/StatusPill';
@@ -32,14 +32,7 @@ export default function JoinScreen({ onJoined, onScan, onCreate }: Props) {
   return (
     <View style={styles.root}>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <MapView
-          style={StyleSheet.absoluteFill}
-          initialRegion={{ latitude: 52.2297, longitude: 21.0122, latitudeDelta: 0.03, longitudeDelta: 0.03 }}
-          scrollEnabled={false}
-          zoomEnabled={false}
-          rotateEnabled={false}
-          pitchEnabled={false}
-        />
+        <BaseMap center={{ lat: 52.2297, lng: 21.0122 }} zoom={14} interactive={false} />
       </View>
 
       <View style={[styles.top, { top: insets.top + 8 }]}>

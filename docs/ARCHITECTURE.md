@@ -28,7 +28,7 @@ apps/mobile ──uses──> packages/core ──speaks──> server (Go, SQLi
 |---|---|
 | SQLite on the server, not Postgres | `docker compose up` stays one container; the store is a small interface, swapping is local to `server/internal/store`. Pure Go driver, no cgo. |
 | HMAC with a shared room key instead of per-user signatures | 8-byte tags keep BLE frames tiny. Cost: members can impersonate each other (documented in PROTOCOL.md section 10). |
-| Shared `@siatka/core` in TypeScript, Go only validates and relays | Merge logic is needed on phones; the server never derives state. This avoids a second implementation of merge. Cross-language parity is guaranteed for what both implement (codec, tags, cell validity, frames) by `protocol/vectors/v1.json`. |
+| Shared `@siatka/core` in TypeScript, Go only validates and relays | Merge logic is needed on phones; the server never derives state. This avoids a second implementation of merge. Cross-language parity is guaranteed for what both implement (codec, tags, cell validity, frames) by `docs/protocol-vectors.json`. |
 | Coverage leaf = H3 res 12, display = res 11 (7 children) | Matches the UI's existing 25 m cells; percentages are derived from 7 sub-cells. Pentagons are approximated. |
 | Visibility radius 10 m, interpolation every 5 m | One fix per 10 s is about 14 m of walking; without interpolation most cells on the way would be missed. |
 | Raw track never stored in ops. The blue trail on the map is kept in memory on the phone | Privacy and size. It is lost on app restart (could be persisted locally later; still never transmitted). |

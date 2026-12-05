@@ -61,7 +61,7 @@ Problems found: `userId = users.size + 1` (server-assigned, breaks offline QR jo
 
 - `lib/syncEngine.ts`: binary frame (8-byte header, 8 bytes GPS, 9 bytes per `HexDelta`), base64 for QR/BLE, data-mule outbox, `receiveP2PFrame`.
 - **Pitfall present**: `HexDelta` stores `color` (derived value) and `updatedAt` (wall clock) and merges by timestamp. That is exactly the "do not store derived values / do not trust phone time" problem. The *concept* (reactive colours from coverage) is kept in the UI via derived `pct`; the storage model is not.
-- `lib/botSimulator.ts`: random-walk bots that emit frames. Idea reused for `tools/bots`.
+- `lib/botSimulator.ts`: random-walk bots that emit frames. Idea reused for the E2E bots in `packages/core/test/e2e`.
 - `lib/apiSyncAdapter.ts`: POST to `/rooms/:code/sync` with a localStorage fallback; no server ever existed.
 - iOS: `SiatkaBleManager.swift` (CBCentral + CBPeripheral, service `7A1D0001-...`, rx/tx/identity characteristics) and a Capacitor plugin. **Not RN**, so it cannot be dropped into the Expo app; it is the starting point for the native module next iteration.
 
@@ -86,9 +86,9 @@ Problems found: `userId = users.size + 1` (server-assigned, breaks offline QR jo
 ```
 apps/mobile        RN + Expo app (the target UI, wired to real state)
 packages/core      @siatka/core: protocol codec, ops, merge/derive, geo (track to cells), sync engine, transports
-protocol/vectors   shared JSON test vectors, run by BOTH the TS and Go suites
+docs/protocol-vectors.json  shared test vectors, run by BOTH the TS and Go suites
 server             Go: rooms, sync, WebSocket hub, SQLite persistence
-tools/bots         scripted offline clients + E2E scenario
+packages/core/test/e2e      simulated phones + E2E scenario (spawns the Go server)
 legacy/            the three other repos, untouched (history preserved)
 docs/              AUDIT, PROTOCOL, ARCHITECTURE, product notes
 ```

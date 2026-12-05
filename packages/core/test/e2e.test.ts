@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { RunningServer, startServer } from '../src/harness.ts';
-import { Bot, makeBot } from '../src/bots.ts';
-import { createRoom, decodeInvite, encodeInvite, joinByCode, registerRoom, toHex, fixedRngForBots, Replica, ridHex, OP_COVER } from '../src/lib.ts';
+import { RunningServer, startServer } from './e2e/harness';
+import { Bot, fixedRngForBots, makeBot } from './e2e/bots';
+import { createRoom, decodeInvite, encodeInvite, joinByCode, registerRoom, toHex, Replica, ridHex, OP_COVER } from '../src/index';
 
 const ORIGIN = { lat: 52.3, lng: 20.56 };
 let server: RunningServer;

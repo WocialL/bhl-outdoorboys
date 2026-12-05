@@ -36,7 +36,7 @@ type vectors struct {
 
 func load(t *testing.T) vectors {
 	t.Helper()
-	b, err := os.ReadFile("../../../protocol/vectors/v1.json")
+	b, err := os.ReadFile("../../../docs/protocol-vectors.json")
 	if err != nil {
 		t.Fatal(err)
 	}

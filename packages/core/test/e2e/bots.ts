@@ -1,6 +1,17 @@
 import {
-  Fix, MemoryStore, Room, RoomSession, Transport, WsTransport, HttpTransport, createRoom, decodeInvite, encodeInvite, joinByCode, registerRoom, wsUrl, fixedRngForBots,
-} from './lib.ts';
+  Fix, MemoryStore, Room, RoomSession, Transport, WsTransport, HttpTransport, wsUrl,
+} from '../../src/index';
+
+/** Deterministic RNG so bot identities are reproducible between runs. */
+export const fixedRngForBots = (seed: number) => (n: number) => {
+  const out = new Uint8Array(n);
+  let x = (seed * 2654435761) >>> 0;
+  for (let i = 0; i < n; i++) {
+    x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+    out[i] = x >>> 24;
+  }
+  return out;
+};
 
 export interface Bot {
   name: string;
@@ -52,5 +63,3 @@ export async function makeBot(name: string, room: Room, start: { lat: number; ln
   void active;
   return bot;
 }
-
-export { createRoom, decodeInvite, encodeInvite, joinByCode, registerRoom };

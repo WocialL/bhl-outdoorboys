@@ -83,6 +83,7 @@ export default function RoomScreen({ pkg, onLeave }: { pkg: RoomPackage; onLeave
         me={room.me}
         trail={room.trail}
         selectedId={selected}
+        controlsTop={insets.top + 150}
         onCellPress={onCellPress}
       />
 

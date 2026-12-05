@@ -1,7 +1,7 @@
 # Siatka Sync Protocol v1
 
 Status: normative for iteration 1. Keywords MUST/SHOULD/MAY are used in the RFC 2119 sense.
-Reference implementations: `packages/core` (TypeScript), `server/internal/proto` (Go). Shared test vectors: `protocol/vectors/*.json` (both suites run them; a Swift/Kotlin port MUST pass them too).
+Reference implementations: `packages/core` (TypeScript), `server/internal/proto` (Go). Shared test vectors: `docs/protocol-vectors.json` (both suites run them; a Swift/Kotlin port MUST pass them too).
 
 A transport (HTTP, WebSocket, later BLE/QR) carries **opaque byte frames**. It never parses them.
 

@@ -1,4 +1,4 @@
-// Generates/validates protocol/vectors/v1.json, the cross-language conformance file.
+// Generates/validates docs/protocol-vectors.json, the cross-language conformance file.
 // The Go suite (server/internal/proto) re-parses these bytes independently; Swift/Kotlin ports must too.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,7 +11,7 @@ import {
 import { A1, A2, A3, OpFactory, replicaOf } from './helpers';
 import { createRoom } from '../src';
 
-const FILE = resolve(__dirname, '../../../protocol/vectors/v1.json');
+const FILE = resolve(__dirname, '../../../docs/protocol-vectors.json');
 
 function build() {
   // Fixed, human-checkable room (NOT random): rid 0102..08, secret 0x10..0x1f
