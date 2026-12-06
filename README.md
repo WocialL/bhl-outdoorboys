@@ -137,6 +137,8 @@ The app works fully **offline** with no server at all. To sync between phones, i
 
 Set it before `npm run android` / `npx expo run:ios` / `npx expo start` (PowerShell: `$env:EXPO_PUBLIC_SIATKA_URL = "..."`).
 
+Plain `http://` works on both platforms, also to a bare IP: Android allows cleartext traffic (`usesCleartextTraffic`) and iOS has `NSAllowsArbitraryLoads` in `app.json`. With a domain and HTTPS later, the iOS exception can be removed.
+
 ---
 
 ## 4. Run the server
