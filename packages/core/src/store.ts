@@ -15,7 +15,7 @@ export class MemoryStore implements OpStore {
   ops: Uint8Array[] = [];
   meta = new Map<string, string>();
   async loadOps() {
-    return this.ops.slice();
+    return this.ops.map((raw) => raw.slice());
   }
   async putOp(raw: Uint8Array) {
     this.ops.push(raw.slice());

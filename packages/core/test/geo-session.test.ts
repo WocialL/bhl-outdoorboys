@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { MemoryStore, RoomSession, TrackRecorder, cellToHex, distanceM } from '../src';
-import { fixedRng, testRoom } from './helpers';
+import { describe, expect, it, vi } from 'vitest';
+import { MemoryStore, RoomSession, TrackRecorder, cellToHex, distanceM, loadStoredOps } from '../src';
+import { disp, fixedRng, testRoom } from './helpers';
 
 const walkFixes = (n: number, stepM = 14) =>
   Array.from({ length: n }, (_, i) => ({ lat: 52.3, lng: 20.56 + (i * stepM) / (111320 * Math.cos((52.3 * Math.PI) / 180)), acc: 6, t: 1000 + i * 10_000 }));
@@ -63,5 +63,67 @@ describe('RoomSession persistence', () => {
     expect(s.replica.cover.size).toBe(cells);
     expect(s.replica.ops.size).toBe(ops1); // nothing new to say, nothing sent
     void cellToHex;
+  });
+});
+
+describe('RoomSession actions', () => {
+  it('serializes local ops, resolves alerts, applies manual flags, and persists presence counters', async () => {
+    const room = testRoom();
+    const store = new MemoryStore();
+    const session = await RoomSession.open(room, {
+      store,
+      nickname: 'Ratowniczka bardzo długo',
+      rng: fixedRng(5),
+      now: () => 1_700_000_123_456,
+    });
+    const changed = vi.fn();
+    const unsubscribe = session.subscribe(changed);
+
+    const ids = await Promise.all([
+      session.reportAlert(3, 'SOS', null),
+      session.reportAlert(2, 'Osoba', { lat: 52.3, lng: 20.56 }),
+    ]);
+    expect(ids.map((id) => Number(id.split(':')[1])).sort()).toEqual([1, 2]);
+    expect(session.replica.alerts).toHaveLength(2);
+    expect(session.replica.alerts[0].t).toBe(1_700_000_123);
+
+    await session.resolveAlert(ids[0]);
+    expect(session.replica.alerts).toHaveLength(1);
+
+    const cell = cellToHex(disp(52.3, 20.56));
+    await session.setManual(cell, 3);
+    expect(session.replica.cellView(cell)).toMatchObject({ flag: 'blocked' });
+
+    const fix = { lat: 52.3, lng: 20.56, acc: 7, t: 1_700_000_123_456 };
+    await session.publishPresence(fix);
+    expect(await store.getMeta('pn')).toBe('1');
+    expect(session.replica.presence.get(session.authorHex)).toMatchObject({ pn: 1, nick: 'Ratowniczka bard' });
+    expect(session.status.peers).toBe(0);
+    expect(changed).toHaveBeenCalled();
+    const callsBeforeUnsubscribe = changed.mock.calls.length;
+
+    unsubscribe();
+    await session.publishPresence(fix);
+    expect(await store.getMeta('pn')).toBe('2');
+    expect(changed).toHaveBeenCalledTimes(callsBeforeUnsubscribe);
+    expect((await loadStoredOps(store)).map((op) => op.seq).sort()).toEqual([1, 2, 3, 4]);
+  });
+
+  it('stop flushes buffered coverage before shutting down', async () => {
+    const session = await RoomSession.open(testRoom(), {
+      store: new MemoryStore(),
+      nickname: 'a',
+      rng: fixedRng(8),
+      coverFlushMs: 60_000,
+      now: () => 1000,
+    });
+    await session.recordFix({ lat: 52.3, lng: 20.56, acc: 5, t: 1000 });
+    expect(session.ownTrail).toHaveLength(1);
+    expect(session.lastKnownFix?.lat).toBe(52.3);
+    expect(session.replica.cover.size).toBe(0);
+
+    await session.stop();
+    expect(session.replica.cover.size).toBeGreaterThan(0);
+    expect(session.replica.ops.size).toBe(1);
   });
 });

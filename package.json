@@ -6,6 +6,8 @@
   ],
   "scripts": {
     "test": "npm run test -w @hextrop/core",
+    "test:mobile": "npm run test --prefix apps/mobile",
+    "test:coverage": "vitest run --coverage --config packages/core/vitest.config.ts --exclude \"**/e2e.test.ts\" --exclude \"**/node_modules/**\"",
     "test:e2e": "npm run test:e2e -w @hextrop/core",
     "typecheck": "npm run typecheck -w @hextrop/core",
     "vectors": "npm run vectors -w @hextrop/core"

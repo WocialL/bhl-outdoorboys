@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Camera, type CameraRef, Map, Marker, type MapProps, type MapRef } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import { colors, fonts } from '../theme';
+export { circlePolygon } from '../coverage/geometry';
 import type { LatLng } from '../state/types';
 
 // Base map: OpenFreeMap vector tiles rendered by MapLibre. No API key, no account, no Google SDK.
@@ -173,18 +174,6 @@ function LocateIcon({ color }: { color: string }) {
       <View style={[styles.tick, styles.tickH, { right: 0, backgroundColor: color }]} />
     </View>
   );
-}
-
-/** Circle of `radiusM` metres around `c` as a GeoJSON polygon (MapLibre has no metric circle primitive). */
-export function circlePolygon(c: LatLng, radiusM: number, steps = 64): GeoJSON.Feature<GeoJSON.Polygon> {
-  const dLat = radiusM / 111_320;
-  const dLng = dLat / Math.cos((c.lat * Math.PI) / 180);
-  const ring: [number, number][] = [];
-  for (let i = 0; i <= steps; i++) {
-    const a = (i / steps) * 2 * Math.PI;
-    ring.push([c.lng + dLng * Math.cos(a), c.lat + dLat * Math.sin(a)]);
-  }
-  return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } };
 }
 
 const BTN = 52;

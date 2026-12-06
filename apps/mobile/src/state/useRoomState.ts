@@ -173,9 +173,4 @@ export function useRoomState(pkg: RoomPackage) {
   return { ids, cells, members, pins, me, alert, stats, sync, battery, trail, gps, code, markCell, addPin, removePin, dismissAlert };
 }
 
-export function ago(ts: number, now = Date.now()): string {
-  const min = Math.floor((now - ts) / 60000);
-  if (min < 1) return 'przed chwilą';
-  if (min < 60) return `${min} min temu`;
-  return `${Math.floor(min / 60)} h temu`;
-}
+export { ago } from './time';

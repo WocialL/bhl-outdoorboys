@@ -7,6 +7,8 @@
     "start": "expo start --dev-client",
     "ios": "expo run:ios",
     "android": "node scripts/android.mjs",
+    "test": "vitest run --config vitest.config.ts",
+    "test:coverage": "vitest run --coverage --config vitest.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
