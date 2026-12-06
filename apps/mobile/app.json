@@ -12,7 +12,7 @@
         "UIBackgroundModes": ["location"],
         "NSLocationWhenInUseUsageDescription": "Siatka zapisuje, które fragmenty terenu przeszedłeś, aby nikt nie przeszukiwał ich drugi raz.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Zezwól „zawsze”, aby zapisywać pokrycie terenu, gdy telefon jest w kieszeni.",
-        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
+        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true }
       }
     },
     "android": {
