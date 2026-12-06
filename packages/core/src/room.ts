@@ -41,6 +41,19 @@ export function deriveKeys(room: Pick<Room, 'rid' | 'secret'>): RoomKeys {
   };
 }
 
+/**
+ * BLE GATT service UUID of a room: HMAC(secret, "siatka/v1/ble")[0..16) as an RFC 4122 v4-shaped UUID.
+ * Phones advertise and scan for exactly this UUID, so they only find (and connect to) phones of the same
+ * room, and outsiders cannot link the advertisement to a room id. Lowercase, 8-4-4-4-12.
+ */
+export function bleServiceUuid(room: Pick<Room, 'secret'>): string {
+  const b = hmac256(room.secret, utf8('siatka/v1/ble')).slice(0, 16);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = toHex(b);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 export function encodeInvite(r: Room): string {
   const nameBytes = utf8(r.name);
   if (nameBytes.length > 40) throw new RangeError('room name too long');

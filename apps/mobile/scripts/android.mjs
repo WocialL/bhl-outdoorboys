@@ -28,7 +28,11 @@ const app = join(root, 'm');
 const core = join(root, 'core');
 const mirror = (src, dst) => {
   // robocopy exit codes below 8 mean success. Excluded folders are neither copied nor purged.
-  const r = spawnSync('robocopy', [src, dst, '/MIR', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/XD', 'node_modules', 'android', 'ios', '.expo', 'dist'], { stdio: 'inherit' });
+  // Generated native projects are excluded by full path, so local modules' own android/ios folders
+  // (modules/siatka-ble/android) are still copied.
+  // Both sides are listed so /MIR does not purge the mirror's generated android/ folder either.
+  const xd = ['node_modules', '.expo', 'dist', ...['android', 'ios'].flatMap((d) => [join(src, d), join(dst, d)])];
+  const r = spawnSync('robocopy', [src, dst, '/MIR', '/NFL', '/NDL', '/NJH', '/NJS', '/NP', '/XD', ...xd], { stdio: 'inherit' });
   if ((r.status ?? 16) >= 8) process.exit(1);
 };
 

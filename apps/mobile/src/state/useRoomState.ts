@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as h3 from 'h3-js';
 import * as Network from 'expo-network';
-import { RoomSession, WsTransport, wsUrl, type AlertRecord, toHex } from '@siatka/core';
+import { RoomSession, WsTransport, bleServiceUuid, wsUrl, type AlertRecord, type Transport, toHex } from '@siatka/core';
+import { BleTransport, type BleState } from '../platform/ble';
 import { SqliteOpStore } from '../platform/db';
 import { useBattery } from '../platform/battery';
 import { startGps, stopGps } from '../platform/gps';
@@ -27,6 +28,7 @@ export function useRoomState(pkg: RoomPackage) {
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [gps, setGps] = useState<GpsStatus>('starting');
   const [code, setCode] = useState<string | null>(pkg.code);
+  const [ble, setBle] = useState<BleState | null>(null);
   const battery = useBattery();
   const ws = useRef<WsTransport | null>(null);
   const lastPresence = useRef(0);
@@ -50,9 +52,23 @@ export function useRoomState(pkg: RoomPackage) {
       unsub = s.subscribe(() => {
         if (!timer) timer = setTimeout(() => ((timer = null), setTick((t) => t + 1)), 250);
       });
+      // GPS asks for location first; Bluetooth asks only after that dialog is answered (see BleTransport).
+      const gpsStart = startGps((fix) => {
+        void s!.recordFix(fix);
+        if (fix.t - lastPresence.current >= PRESENCE_EVERY_MS) {
+          lastPresence.current = fix.t;
+          void s!.publishPresence(fix);
+        }
+      });
       const t = new WsTransport({ url: wsUrl(SERVER_URL) });
       ws.current = t;
-      s.start([t]);
+      const transports: Transport[] = [t];
+      // Nearby phones of the same room sync directly over Bluetooth, with or without internet.
+      if (BleTransport.available) {
+        setBle('idle');
+        transports.push(new BleTransport(bleServiceUuid(room), s.authorHex, (b) => !cancelled && setBle(b.state), gpsStart));
+      }
+      s.start(transports);
       netSub = Network.addNetworkStateListener((st) => {
         if (st.isInternetReachable !== false && st.isConnected) {
           t.nudge();
@@ -62,13 +78,7 @@ export function useRoomState(pkg: RoomPackage) {
       setSession(s);
       if (!pkg.code) void registerCode(room).then((c) => c && !cancelled && setCode(c)); // offline-created room gets its code later
 
-      const g = await startGps((fix) => {
-        void s!.recordFix(fix);
-        if (fix.t - lastPresence.current >= PRESENCE_EVERY_MS) {
-          lastPresence.current = fix.t;
-          void s!.publishPresence(fix);
-        }
-      });
+      const g = await gpsStart;
       if (!cancelled) setGps(g === 'tracking' ? 'tracking' : g === 'foreground-only' ? 'foreground-only' : 'denied');
     })().catch(() => setGps('denied'));
 
@@ -142,7 +152,7 @@ export function useRoomState(pkg: RoomPackage) {
   }, [cells, ids, pkg.res]);
 
   const st = session?.status;
-  const sync: SyncInfo = { online: st?.online ?? false, pending: st?.pending ?? 0, lastSyncAt: st?.lastSyncAt ?? null };
+  const sync: SyncInfo = { online: st?.online ?? false, pending: st?.pending ?? 0, lastSyncAt: st?.lastSyncAt ?? null, peers: st?.peers ?? 0, ble };
 
   const markCell = useCallback((id: string, action: CellAction) => void session?.setManual(id, ACTION_TO_MODE[action]), [session]);
 

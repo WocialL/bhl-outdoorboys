@@ -7,6 +7,7 @@ import { Link, Timer, Transport, TransportHandlers } from './transport';
 export interface EngineStatus {
   online: boolean; // at least one server link is up and has answered
   links: number;
+  peers: number; // nearby devices connected directly (BLE), whether or not any server is reachable
   pending: number; // ops not yet known to be held by a server
   lastSyncAt: number | null; // local receive time of the last frame from a server (display only)
   lastError: string | null;
@@ -98,6 +99,7 @@ export class SyncEngine {
     return {
       online,
       links: this.links.size,
+      peers: [...this.links.values()].filter((l) => l.link.kind === 'peer').length,
       pending: this.pendingCount(),
       lastSyncAt: this.lastSyncAt,
       lastError: this.lastError,
@@ -158,6 +160,10 @@ export class SyncEngine {
     this.enqueueFrame(ls, encodeFrame(hello), 0);
     // request/response links learn about others' presence by sending ours (possibly an empty list)
     if (ls.transport.onPoll) this.enqueueFrame(ls, encodeFrame({ kind: K_PRESENCE, rid: this.rid, items: this.ownPresence ? [this.ownPresence] : [] }), 0);
+    // a nearby phone learns where everyone we know of is, not only us
+    if (ls.link.kind === 'peer' && this.replica.presence.size) {
+      this.enqueueFrame(ls, encodeFrame({ kind: K_PRESENCE, rid: this.rid, items: [...this.replica.presence.values()].slice(0, 200) }), 0);
+    }
   }
 
   private onFrame(link: Link, bytes: Uint8Array) {
@@ -176,22 +182,20 @@ export class SyncEngine {
     }
     switch (f.kind) {
       case K_SYNC:
-        this.ingest(f.ops);
-        for (const o of f.ops) ls.sent.add(idOf(o)); // the peer has what it just sent us
+        this.ingest(ls, f.ops);
         this.learnVector(ls, f.vector);
         ls.ready = true;
         this.pushBeyond(ls);
         break;
       case K_OPS:
-        this.ingest(f.ops);
-        for (const o of f.ops) ls.sent.add(idOf(o));
+        this.ingest(ls, f.ops);
         break;
       case K_VECTOR:
         this.learnVector(ls, f.vector);
         ls.ready = true;
         break;
       case K_PRESENCE:
-        for (const p of f.items) this.replica.addPresence(p);
+        this.relayPresence(ls, f.items.filter((p) => this.replica.addPresence(p)));
         break;
       case K_HELLO: // a peer (not a server) asking us for what it lacks
         this.learnVector(ls, f.vector);
@@ -205,10 +209,27 @@ export class SyncEngine {
     this.emit();
   }
 
-  private ingest(ops: Op[]) {
+  /**
+   * Store ops from `from` and pass the new ones on to every other link (store-and-forward): a phone that
+   * hears a nearby phone over BLE forwards its ops to the server or to other nearby phones, so ops hop
+   * across devices. Duplicates die out because each link remembers what it already got.
+   */
+  private ingest(from: LinkState, ops: Op[]) {
+    for (const o of ops) from.sent.add(idOf(o)); // the sender has what it just sent us: never echo it back
     const fresh: Op[] = [];
     for (const op of ops) if (this.replica.add(op) === 'new') fresh.push(op);
-    if (fresh.length) this.o.onRemoteOps?.(fresh);
+    if (!fresh.length) return;
+    this.o.onRemoteOps?.(fresh);
+    const urgent = fresh.filter((o) => opClass(o.type) === 0);
+    if (urgent.length) for (const ls of this.links.values()) if (ls !== from && ls.ready) this.enqueueOps(ls, urgent);
+    if (urgent.length < fresh.length) this.scheduleBulk();
+  }
+
+  /** Newer presence records go on to the other links (a phone without internet still shows up via a neighbour). */
+  private relayPresence(from: LinkState, items: Presence[]) {
+    if (!items.length) return;
+    const f = encodeFrame({ kind: K_PRESENCE, rid: this.rid, items });
+    for (const ls of this.links.values()) if (ls !== from && ls.ready) this.enqueueFrame(ls, f, 0);
   }
 
   private learnVector(ls: LinkState, v: Vector) {

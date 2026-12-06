@@ -3,7 +3,7 @@
 Status: normative for iteration 1. Keywords MUST/SHOULD/MAY are used in the RFC 2119 sense.
 Reference implementations: `packages/core` (TypeScript, everything) and `server/internal/proto` (Go, the relay subset: invite, keys, op/presence/frame codec and tags; it does not interpret cells). Shared test vectors: `docs/protocol-vectors.json` (both suites run the parts they implement; a Swift/Kotlin port of the phone side MUST pass all of them).
 
-A transport (HTTP, WebSocket, later BLE/QR) carries **opaque byte frames**. It never parses them.
+A transport (HTTP, WebSocket, Bluetooth LE) carries **opaque byte frames**. It never parses them.
 
 ## 0. Design in one paragraph
 
@@ -127,7 +127,9 @@ Class by type: **urgent** (ALERT, RESOLVE) > presence > **normal** (MANUAL) > **
 2. The peer answers `SYNC(peerVector, ops I lack)` (urgent first, then by class, then `(author, seq)`; chunked, later chunks as `OPS`).
 3. The device sends every op with `seq > peerVector[author]` as `OPS`; the peer acks each with `VECTOR`. An op is **acknowledged** when `peerVector[author] ≥ seq`. Devices MUST keep ops until acknowledged and SHOULD keep them forever (they are the local database).
 4. New local ops are pushed immediately as `OPS` (urgent) or after a short batching delay (bulk).
-5. Relays (server or later BLE peers) forward newly accepted ops to other links.
+5. Every device and the server relay: an op accepted as new from one link is forwarded to all other links (urgent ops at once, bulk after the batching delay), and newer presence likewise. A link never gets back what it sent, and a device only forwards what was new to it, so floods die out. Ops therefore hop across phones that never meet directly, and a phone with internet carries its neighbours' ops to the server.
+
+On `peer` links (BLE) both sides send `SYNC(myVector, [])` instead of `HELLO` (there is no token between members: every op is checked by its tag), followed by all presence records the device knows.
 
 Re-delivery is harmless by construction (idempotent). Holes (op delivered before its predecessors) are tolerated; the vector only advances over contiguous prefixes, so missing predecessors are re-requested automatically.
 
@@ -139,7 +141,45 @@ Re-delivery is harmless by construction (idempotent). Holes (op delivered before
 - `GET /v1/ws` binary WebSocket. First client frame MUST be HELLO within 5 s, else close. Then both sides exchange frames as above; the server pushes new ops/presence live.
 - `GET /healthz`.
 
-## 10. Threat model and limits
+## 10. Bluetooth LE binding (peer to peer, no internet)
+
+Phones of one room sync directly when they are within Bluetooth range. Every phone is at once a GATT **peripheral** (advertises, runs a GATT server) and a **central** (scans, connects).
+
+**Service.** One primary service per room:
+
+```
+serviceUuid = HMAC-SHA256(secret, "siatka/v1/ble")[0..16), then byte 6 = (b & 0x0f) | 0x40, byte 8 = (b & 0x3f) | 0x80
+```
+
+formatted as a lowercase 8-4-4-4-12 UUID. Phones scan for exactly this UUID, so they only find phones of the same room, and the advertisement does not reveal `rid`. Two fixed characteristics:
+
+| UUID | Direction | Properties |
+|---|---|---|
+| `5a7a0001-5349-4154-4b41-000000000001` (RX) | central → peripheral | write with response |
+| `5a7a0002-5349-4154-4b41-000000000001` (TX) | peripheral → central | notify (CCCD `0x2902`) |
+
+**Advertising.** Advertisement: flags + the 128-bit service UUID (21 of 31 bytes). Android also puts its 8-byte device id (the room `author`) in the scan response as manufacturer data, company id `0xFFFF`. iOS cannot advertise manufacturer data and omits it.
+
+**Connection setup (central).** Connect, request MTU 517, discover the service, enable notifications on TX by writing `0x0100` to its CCCD. The link is open once the CCCD write succeeds (central) or is received (peripheral).
+
+**Stream.** Each direction of a connection is a byte stream of records:
+
+```
+record = type u8 , len u32 big-endian , payload bytes[len]      len ≤ 262144
+type 1 = ID     payload = 8-byte device id; MUST be the first record each side sends
+type 2 = DATA   payload = one frame (section 6)
+other types: ignore
+```
+
+Records are cut into chunks of at most `ATT_MTU − 3` bytes (max 512). A sender keeps one chunk in flight: the next write waits for the write response; the next notification waits for "notification sent" (Android) or "ready to update subscribers" (iOS). Receivers reassemble across chunk boundaries.
+
+**Who connects.** A central that knows the peer's id from the scan response connects only if its own id is smaller, or if the peer has not connected to it within 8 s of first being seen. If two links to the same peer still exist after the ID exchange, both sides keep the one whose **central has the smaller id** and drop the other. A peer is reported to the sync engine only after the ID exchange. The id equal to one's own is dropped (self).
+
+**Failure handling.** A link that has not finished the ID exchange within 20 s is dropped. A dropped address is not reconnected for 15 s (this also covers Android's GATT status 133). At most 7 links per phone. Unreachable or slow peers cost nothing: the sync engine resumes from vectors on the next link.
+
+**Security.** BLE pairing is not used. Outsiders who find the service cannot inject anything: every op and presence record is HMAC-tagged with the room secret and verified by the receiver. Frames are not encrypted on air; positions and alerts of a room are visible to a nearby sniffer that knows the protocol (same as the server plaintext note below).
+
+## 11. Threat model and limits
 
 - Outsiders without the secret cannot inject ops or read via the API. 6-char code guessing is rate limited; the QR path has 128 bits.
 - Any member can impersonate any member (symmetric MAC) and can spam the room; remedy in v1 is creating a new room. Per-author Ed25519 is the v2 path (new op `type` + frame `ver`).

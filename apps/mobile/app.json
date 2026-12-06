@@ -9,7 +9,8 @@
     "ios": {
       "bundleIdentifier": "pl.siatka.app",
       "infoPlist": {
-        "UIBackgroundModes": ["location"],
+        "UIBackgroundModes": ["location", "bluetooth-central", "bluetooth-peripheral"],
+        "NSBluetoothAlwaysUsageDescription": "Bluetooth łączy telefony z tej samej akcji, które są obok siebie, aby wymieniały mapę pokrycia bez internetu.",
         "NSLocationWhenInUseUsageDescription": "Siatka zapisuje, które fragmenty terenu przeszedłeś, aby nikt nie przeszukiwał ich drugi raz.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Zezwól „zawsze”, aby zapisywać pokrycie terenu, gdy telefon jest w kieszeni.",
         "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
