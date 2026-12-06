@@ -1,191 +1,460 @@
-# Hextrop
+# Hextrail
 
-Offline-first coordination of a search for a missing person: every phone records where its owner walked as H3 cells, phones share only those cells and alerts, everyone sees the same coverage map. iOS and Android app only, no dashboard. Phones near each other sync directly over **Bluetooth**, with no internet at all; the server is an optional relay between phones that have internet.
+> **Współpraca w terenie. Wspólna mapa poszukiwań. Łączność nawet bez dostępu do internetu.**
 
-| Folder | What |
-|---|---|
-| `apps/mobile` | The app (Expo SDK 58 / React Native, dev build, map: MapLibre + OpenFreeMap); `modules/hextrop-ble` is the native Bluetooth module (Kotlin + Swift) |
-| `packages/core` | Protocol, merge, GPS → cells, sync engine (TypeScript, used by the app); `test/` has unit, property and E2E tests |
-| `server` | Go relay: checks op signatures, stores ops in SQLite, pushes them to connected phones |
-| `docs` | [PROTOCOL.md](docs/PROTOCOL.md) (normative), [protocol-vectors.json](docs/protocol-vectors.json) (byte-exact examples both TS and Go tests must match), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [AUDIT.md](docs/AUDIT.md) |
+Hextrail to aplikacja mobilna na **Android i iOS**, wspierająca koordynację poszukiwań osób zaginionych. Każdy telefon rejestruje obszary odwiedzone przez ratownika za pomocą hierarchicznej siatki heksagonów **H3**. Urządzenia wymieniają informacje o pokryciu terenu i alertach, dzięki czemu uczestnicy akcji mogą korzystać ze wspólnej, aktualizowanej mapy.
 
-**Expo Go does not work.** The app uses native modules that Expo Go does not contain (MapLibre, background location, Bluetooth). You always build the app yourself (a "dev build"), as below.
+Aplikację zaprojektowano zgodnie z podejściem **offline-first**. Telefony znajdujące się w pobliżu komunikują się bezpośrednio przez Bluetooth Low Energy (BLE), bez internetu. Serwer jest opcjonalnym pośrednikiem między urządzeniami, które mają dostęp do sieci. Projekt obejmuje aplikację mobilną — bez oddzielnego panelu webowego.
 
----
+| Android i iOS | Offline-first | Bluetooth LE | Siatka H3 |
+| :---: | :---: | :---: | :---: |
+| Aplikacja natywna | Zapis i wymiana danych | Synchronizacja P2P | Wspólne pokrycie terenu |
 
-## 1. Dependencies
-
-### Everyone
-
-| Tool | Version | Needed for |
-|---|---|---|
-| [Git](https://git-scm.com) | any | cloning |
-| [Node.js](https://nodejs.org) | 22 LTS or newer | app, core, tests |
-| [Go](https://go.dev/dl/) | 1.26 or newer | server and Go tests (optional if you use Docker) |
-| [Docker](https://www.docker.com/products/docker-desktop/) | any | optional: run the server without installing Go |
-
-### Android build (Windows, macOS, Linux)
-
-1. Install [Android Studio](https://developer.android.com/studio). It brings the JDK (`jbr`) and the SDK manager.
-2. In Android Studio: **Settings → Languages & Frameworks → Android SDK**
-   - *SDK Platforms*: the newest Android platform.
-   - *SDK Tools*: **Android SDK Build-Tools**, **Android SDK Platform-Tools**, **Android Emulator**, **NDK (Side by side) 27.1.12297006**, **CMake 3.22.1**. (Gradle downloads missing NDK/platforms on the first build, but installing them here avoids a slow first build.)
-3. Environment variables (open a **new** terminal afterwards):
-
-   **Windows (PowerShell, once):**
-   ```powershell
-   [Environment]::SetEnvironmentVariable('ANDROID_HOME', "$env:LOCALAPPDATA\Android\Sdk", 'User')
-   [Environment]::SetEnvironmentVariable('JAVA_HOME', 'C:\Program Files\Android\Android Studio\jbr', 'User')
-   [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User') + ";$env:LOCALAPPDATA\Android\Sdk\platform-tools;C:\Program Files\Android\Android Studio\jbr\bin", 'User')
-   ```
-   Also enable long paths once (admin PowerShell): `Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 1`
-
-   **macOS (`~/.zshrc`):**
-   ```sh
-   export ANDROID_HOME="$HOME/Library/Android/sdk"
-   export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
-   export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator"
-   ```
-
-   **Linux (`~/.bashrc`):**
-   ```sh
-   export ANDROID_HOME="$HOME/Android/Sdk"
-   export JAVA_HOME="$HOME/android-studio/jbr"      # wherever Android Studio is unpacked
-   export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator"
-   ```
-4. Check: `adb version` and `java -version` both print a version.
-5. A device:
-   - **Phone:** Settings → About phone → tap *Build number* 7× → Developer options → enable **USB debugging**. Connect by USB, accept the prompt, `adb devices` must list it as `device`.
-   - **Emulator:** Android Studio → Device Manager → create and start a device (any recent system image).
-
-### iOS build (macOS only)
-
-1. **Xcode** from the App Store (newest), open it once and accept the license, then `xcode-select --install`.
-2. **CocoaPods:** `brew install cocoapods` (or `sudo gem install cocoapods`).
-3. Simulator: comes with Xcode. A real iPhone: plug in, trust the Mac, enable **Developer Mode** on the phone (Settings → Privacy & Security), and pick your Apple ID team in Xcode the first time (`apps/mobile/ios/Hextrop.xcworkspace` → Signing & Capabilities).
-
-There is no way to build the iOS app on Windows or Linux locally. Use a Mac, or Expo's cloud build (`npx eas-cli build -p ios`, needs an Expo account and an Apple developer account).
+**Expo Go nie obsługuje tego projektu.** Hextrail wykorzystuje natywne moduły MapLibre, lokalizacji w tle oraz Bluetooth, których Expo Go nie zawiera. Należy samodzielnie zbudować aplikację w trybie deweloperskim (`dev build`).
 
 ---
 
-## 2. Get the code and install
+Nazwa projektu to **Hextrail**. Identyfikatory techniczne, ścieżki i zmienne środowiskowe zawierające `hextrop` lub `HEXTROP` pozostawiono zgodnie z dostarczoną dokumentacją kodu.
+
+## Spis treści
+
+1. [Architektura i struktura projektu](#1-architektura-i-struktura-projektu)
+2. [Wymagania i przygotowanie środowiska](#2-wymagania-i-przygotowanie-środowiska)
+3. [Pobranie kodu i instalacja](#3-pobranie-kodu-i-instalacja)
+4. [Uruchamianie aplikacji](#4-uruchamianie-aplikacji)
+5. [Synchronizacja i konfiguracja połączenia](#5-synchronizacja-i-konfiguracja-połączenia)
+6. [Uruchamianie serwera](#6-uruchamianie-serwera)
+7. [Testy](#7-testy)
+8. [Rozwiązywanie problemów](#8-rozwiązywanie-problemów)
+
+---
+
+## 1. Architektura i struktura projektu
+
+### Przepływ danych
+
+Telefon zapisuje informacje o odwiedzonych komórkach H3. Zamiast wymieniać pełne ślady GPS, urządzenia przesyłają dane o komórkach oraz alerty. Synchronizacja może odbywać się bezpośrednio przez Bluetooth lub za pośrednictwem serwera.
+
+```mermaid
+flowchart TD
+    GPS["Pozycja GPS"] --> H3["Wyznaczenie komórek H3"]
+    H3 --> LOCAL["Lokalny zapis pokrycia"]
+    ALERT["Alert ratownika"] --> LOCAL
+    LOCAL --> MAP["Mapa pokrycia na telefonie"]
+    LOCAL <--> SYNC["Silnik synchronizacji"]
+    SYNC <-->|"Bluetooth LE · bez internetu"| PHONE["Inne telefony w pokoju"]
+    SYNC <-->|"Internet · opcjonalnie"| RELAY["Serwer pośredniczący"]
+    RELAY <--> PHONE
+```
+
+### Moduły projektu
+
+| Katalog | Odpowiedzialność | Technologie |
+| --- | --- | --- |
+| `apps/mobile` | Aplikacja mobilna, ekran mapy, lokalizacja i integracja z silnikiem synchronizacji | Expo SDK 58, React Native, MapLibre, OpenFreeMap |
+| `apps/mobile/modules/hextrop-ble` | Natywny moduł komunikacji Bluetooth | Kotlin, Swift |
+| `packages/core` | Protokół, scalanie danych, przeliczanie GPS na komórki H3 i synchronizacja; katalog `test/` obejmuje testy jednostkowe, właściwości i E2E | TypeScript |
+| `server` | Weryfikacja podpisów operacji, ich przechowywanie i przekazywanie połączonym telefonom | Go, SQLite |
+| `docs` | Specyfikacja protokołu, architektury, wektory testowe i audyt | Markdown, JSON |
+
+### Dokumentacja techniczna
+
+- [PROTOCOL.md](docs/PROTOCOL.md) — normatywna specyfikacja protokołu.
+- [protocol-vectors.json](docs/protocol-vectors.json) — przykłady wymagające identycznej reprezentacji bajtowej w testach TypeScript i Go.
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md) — architektura systemu.
+- [AUDIT.md](docs/AUDIT.md) — audyt projektu.
+
+---
+
+## 2. Wymagania i przygotowanie środowiska
+
+### Narzędzia wspólne dla zespołu
+
+| Narzędzie | Wersja | Zastosowanie |
+| --- | --- | --- |
+| [Git](https://git-scm.com) | Dowolna | Klonowanie repozytorium |
+| [Node.js](https://nodejs.org) | 22 LTS lub nowsza | Aplikacja, pakiet core i testy |
+| [Go](https://go.dev/dl/) | 1.26 lub nowsza | Serwer i testy Go; opcjonalnie, jeśli korzystasz z Dockera |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Dowolna | Opcjonalne uruchomienie serwera bez instalacji Go |
+
+### Wybór platformy
+
+| System komputera | Android | iOS |
+| --- | :---: | :---: |
+| Windows | Lokalna kompilacja | Kompilacja w chmurze |
+| macOS | Lokalna kompilacja | Lokalna kompilacja |
+| Linux | Lokalna kompilacja | Kompilacja w chmurze |
+
+### Android — Windows, macOS i Linux
+
+#### Krok 1. Zainstaluj Android Studio
+
+Pobierz [Android Studio](https://developer.android.com/studio). Instalacja zapewnia środowisko JDK (`jbr`) oraz menedżer SDK.
+
+Otwórz **Settings → Languages & Frameworks → Android SDK** i zaznacz:
+
+| Zakładka | Element |
+| --- | --- |
+| SDK Platforms | Najnowsza platforma Android |
+| SDK Tools | Android SDK Build-Tools |
+| SDK Tools | Android SDK Platform-Tools |
+| SDK Tools | Android Emulator |
+| SDK Tools | NDK (Side by side) **27.1.12297006** |
+| SDK Tools | CMake **3.22.1** |
+
+Gradle może pobrać brakujące platformy i NDK podczas pierwszej kompilacji. Wcześniejsza instalacja tych komponentów skraca czas pierwszego uruchomienia.
+
+#### Krok 2. Skonfiguruj zmienne środowiskowe
+
+**Windows — PowerShell (jednorazowo):**
+
+```powershell
+[Environment]::SetEnvironmentVariable('ANDROID_HOME', "$env:LOCALAPPDATA\Android\Sdk", 'User')
+[Environment]::SetEnvironmentVariable('JAVA_HOME', 'C:\Program Files\Android\Android Studio\jbr', 'User')
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path','User') + ";$env:LOCALAPPDATA\Android\Sdk\platform-tools;C:\Program Files\Android\Android Studio\jbr\bin", 'User')
+```
+
+W razie potrzeby włącz także obsługę długich ścieżek w PowerShell uruchomionym jako administrator:
+
+```powershell
+Set-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem LongPathsEnabled 1
+```
+
+**macOS — dopisz do `~/.zshrc`:**
+
+```sh
+export ANDROID_HOME="$HOME/Library/Android/sdk"
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator"
+```
+
+**Linux — dopisz do `~/.bashrc`:**
+
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk"
+export JAVA_HOME="$HOME/android-studio/jbr"
+export PATH="$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator"
+```
+
+Dostosuj `JAVA_HOME` do rzeczywistej lokalizacji Android Studio, jeśli została zmieniona.
+
+Po zapisaniu zmiennych środowiskowych otwórz nowy terminal. Sprawdź konfigurację:
+
+```sh
+adb version
+java -version
+```
+
+Obie komendy powinny wyświetlić informacje o wersji.
+
+#### Krok 3. Przygotuj urządzenie
+
+| Telefon z Androidem | Emulator |
+| --- | --- |
+| Otwórz **Ustawienia → Informacje o telefonie**. Stuknij 7 razy **Numer kompilacji**. W opcjach programistycznych włącz **Debugowanie USB**, podłącz telefon do komputera i zaakceptuj komunikat. | W Android Studio otwórz **Device Manager**, utwórz urządzenie wirtualne z aktualnym obrazem systemu i je uruchom. |
+
+Sprawdź, czy urządzenie jest dostępne:
+
+```sh
+adb devices
+```
+
+Podłączony telefon powinien mieć status `device`.
+
+### iOS — lokalna kompilacja wyłącznie na macOS
+
+1. Zainstaluj najnowszą wersję **Xcode** z App Store, uruchom program i zaakceptuj licencję.
+2. Zainstaluj narzędzia wiersza poleceń Xcode:
+
+   ```sh
+   xcode-select --install
+   ```
+
+3. Zainstaluj **CocoaPods**, wybierając jedną z metod:
+
+   ```sh
+   brew install cocoapods
+   ```
+
+   lub:
+
+   ```sh
+   sudo gem install cocoapods
+   ```
+
+4. Symulator iOS jest dostępny w Xcode.
+5. Jeśli korzystasz z fizycznego iPhone'a, podłącz go do Maca, zaakceptuj zaufanie do komputera i włącz **Developer Mode** w ustawieniach prywatności i bezpieczeństwa. Przy pierwszej konfiguracji wybierz zespół powiązany z Apple ID w:
+
+   `apps/mobile/ios/Hextrop.xcworkspace` → **Signing & Capabilities**.
+
+Na Windows i Linux nie skompilujesz aplikacji iOS lokalnie. Alternatywą jest Mac lub usługa Expo Application Services:
+
+```sh
+npx eas-cli build -p ios
+```
+
+Kompilacja w chmurze wymaga konta Expo i konta deweloperskiego Apple.
+
+---
+
+## 3. Pobranie kodu i instalacja
+
+```mermaid
+flowchart LR
+    A["Sklonuj repozytorium"] --> B["Zainstaluj pakiety core"]
+    B --> C["Zainstaluj aplikację mobilną"]
+    C --> D["Zbuduj dev build"]
+    D --> E["Uruchom na urządzeniu"]
+```
+
+W terminalu wykonaj:
 
 ```sh
 git clone https://github.com/WocialL/bhl-outdoorboys.git
 cd bhl-outdoorboys
-npm install                 # root: packages/core + test tooling
+npm install
 cd apps/mobile
-npm install                 # the app
+npm install
 ```
+
+Pierwsze `npm install` instaluje zależności pakietu core i narzędzi testowych w głównym katalogu repozytorium. Drugie instaluje zależności aplikacji mobilnej.
+
+Jeżeli PowerShell w Windows blokuje skrypt `npm.ps1`, użyj `npm.cmd` zamiast `npm`, np. `npm.cmd install`. Nie musisz zmieniać systemowej polityki uruchamiania skryptów.
 
 ---
 
-## 3. Run the app
+## 4. Uruchamianie aplikacji
 
-All commands from `apps/mobile`.
+Wszystkie polecenia z tej sekcji wykonuj w katalogu **`apps/mobile`**.
 
-### Android: development (hot reload, phone/emulator connected to the PC)
+### Android — tryb deweloperski
+
+Podłącz telefon lub uruchom emulator:
 
 ```sh
-npm run android                              # one device connected
-npm run android -- --device <id>             # several: id from `adb devices`
+npm run android
 ```
 
-This builds the native app, installs it, starts it and starts Metro (the JS server). Code changes reload live. The first build takes 5–15 minutes, later ones about 1–2 minutes; if only JS changed, just keep Metro running.
-
-**Windows note:** React Native's C++ build breaks on paths longer than 260 characters, which happens in any normal folder like `C:\Users\<name>\Documents\...`. `npm run android` handles it by building the native part in a copy at `C:\s` (change with `HEXTROP_BUILD_DIR`). JavaScript is still served from your repo folder. Nothing to do manually.
-
-### Android: standalone APK (runs without the PC, to give to the team)
+Jeżeli podłączono kilka urządzeń, użyj identyfikatora wyświetlanego przez `adb devices`:
 
 ```sh
-# PowerShell
+npm run android -- --device <id>
+```
+
+Polecenie kompiluje natywną aplikację, instaluje ją i uruchamia wraz z Metro — serwerem JavaScript. Zmiany kodu JavaScript są widoczne na bieżąco.
+
+**Orientacyjne czasy kompilacji według dokumentacji projektu:**
+
+| Etap | Czas |
+| --- | ---: |
+| Pierwsza kompilacja | 5–15 min |
+| Kolejne kompilacje | ok. 1–2 min |
+| Zmiana wyłącznie kodu JavaScript | Odświeżenie przez Metro |
+
+**Windows — długie ścieżki.** Kompilacja C++ w React Native może zakończyć się błędem przy ścieżkach dłuższych niż 260 znaków. Skrypt `npm run android` automatycznie tworzy kopię natywnej części projektu w `C:\s`. Lokalizację można zmienić przez `HEXTROP_BUILD_DIR`. Metro nadal korzysta z JavaScript w oryginalnym repozytorium — nie trzeba kopiować plików ręcznie.
+
+### Android — samodzielny plik APK
+
+Wersja release może działać bez połączenia telefonu z komputerem i nadaje się do przekazania zespołowi do testów. Zastąp `<server-ip>` rzeczywistym adresem serwera, jeśli korzystasz z połączenia sieciowego.
+
+**Windows — PowerShell:**
+
+```powershell
 $env:EXPO_PUBLIC_HEXTROP_URL = "http://<server-ip>:8080"
 npm run android -- --variant release
 ```
-```sh
-# macOS/Linux
-EXPO_PUBLIC_HEXTROP_URL=http://<server-ip>:8080 npm run android -- --variant release
-```
 
-The APK lands in `android/app/build/outputs/apk/release/app-release.apk` (on Windows: `C:\s\m\android\app\build\outputs\apk\release\app-release.apk`). Send the file to others; they install it by tapping it (allow "install unknown apps"). Release builds are arm64 only, which covers all phones from about the last 7 years. It is signed with the debug key: fine for testing, not for the Play Store.
-
-### iOS (on a Mac)
+**macOS / Linux:**
 
 ```sh
-npx expo run:ios                             # simulator
-npx expo run:ios --device                    # a connected iPhone (pick from the list)
-npx expo run:ios --configuration Release     # standalone, no Metro needed
+EXPO_PUBLIC_HEXTROP_URL="http://<server-ip>:8080" npm run android -- --variant release
 ```
 
-### Sync without internet (Bluetooth)
+| Środowisko | Lokalizacja pliku APK |
+| --- | --- |
+| Standardowa | `android/app/build/outputs/apk/release/app-release.apk` |
+| Windows (kopia kompilacyjna) | `C:\s\m\android\app\build\outputs\apk\release\app-release.apk` |
 
-Phones in the same room find each other over Bluetooth LE and exchange everything directly; each phone also passes on what it received, so data hops across the team, and a phone that has internet carries its neighbours' data to the server. Nothing to configure: open the same room on both phones and allow **Nearby devices** (Android) / **Bluetooth** (iOS) when asked. The status pill then shows e.g. "Offline, 1 obok" (1 nearby). Range is roughly 10–30 m indoors, more outdoors. The app must be open (foreground) on both phones. Needs real phones: emulators and the iOS simulator have no Bluetooth.
+Prześlij plik APK zaufanym członkom zespołu. Aby go zainstalować, otwierają plik na telefonie i — jeśli system o to poprosi — zezwalają na instalację aplikacji z danego źródła.
 
-To test: two phones, airplane mode on, Bluetooth back on, same room (scan the QR), add a pin on one and see it on the other. Logs on Android: `adb logcat -s HextropBle`.
+Wersja release jest ograniczona do architektury **ARM64** i podpisana kluczem debugowania. Nadaje się do testów na zgodnych urządzeniach, ale nie do publikacji w Google Play.
 
-### Which server the app talks to
+### iOS — macOS
 
-The app works fully **offline** with no server at all. To sync between phones, it needs the server address, baked in at build/bundle time:
-
-| Situation | `EXPO_PUBLIC_HEXTROP_URL` |
-|---|---|
-| Phone on USB, server on this PC | `http://localhost:8080` and run `adb reverse tcp:8080 tcp:8080` |
-| Phone on the same Wi-Fi | `http://<PC's LAN IP>:8080` (Windows: `ipconfig`, macOS: `ipconfig getifaddr en0`); allow port 8080 in the firewall |
-| Android emulator, server on this PC | `http://10.0.2.2:8080` |
-| iOS simulator, server on this Mac | `http://localhost:8080` |
-| Public server | `https://your-domain` |
-
-Set it before `npm run android` / `npx expo run:ios` / `npx expo start` (PowerShell: `$env:EXPO_PUBLIC_HEXTROP_URL = "..."`).
-
-Plain `http://` works on both platforms, also to a bare IP: Android allows cleartext traffic (`usesCleartextTraffic`) and iOS has `NSAllowsArbitraryLoads` in `app.json`. With a domain and HTTPS later, the iOS exception can be removed.
+| Tryb | Polecenie |
+| --- | --- |
+| Symulator | `npx expo run:ios` |
+| Podłączony iPhone | `npx expo run:ios --device` |
+| Samodzielna wersja release, bez Metro | `npx expo run:ios --configuration Release` |
 
 ---
 
-## 4. Run the server
+## 5. Synchronizacja i konfiguracja połączenia
+
+### Bluetooth — praca bez dostępu do internetu
+
+Telefony należące do tego samego pokoju wykrywają się przez **Bluetooth LE** i bezpośrednio wymieniają dane. Każdy uczestnik może przekazywać dalej informacje otrzymane od innych urządzeń. Gdy jeden telefon odzyska internet, może przesłać dane również do serwera.
+
+```mermaid
+flowchart TD
+    A["Ratownik A · offline"] <-->|BLE| B["Ratownik B · offline"]
+    B <-->|BLE| C["Ratownik C · dostęp do internetu"]
+    C <-->|Internet| S["Opcjonalny serwer"]
+    S <-->|Internet| D["Ratownik D · online"]
+```
+
+**Najważniejsze warunki działania:**
+
+- Oba urządzenia muszą znajdować się w tym samym pokoju.
+- Bluetooth musi być włączony, a aplikacja — otwarta na ekranie obu telefonów.
+- Użytkownicy muszą zaakceptować uprawnienie **Urządzenia w pobliżu (Nearby devices)** na Androidzie lub **Bluetooth** na iOS.
+- Orientacyjny zasięg to **10–30 m w pomieszczeniach**, a na otwartej przestrzeni może być większy.
+- Testuj na fizycznych telefonach: emulatory Androida i symulator iOS nie obsługują wymaganego połączenia Bluetooth.
+
+Wskaźnik połączenia może wyświetlać np. **„Offline, 1 obok”**, gdy jeden uczestnik jest dostępny w pobliżu.
+
+#### Jak przetestować BLE bez internetu?
+
+```mermaid
+flowchart LR
+    A["Dwa fizyczne telefony"] --> B["Tryb samolotowy"]
+    B --> C["Ponownie włącz Bluetooth"]
+    C --> D["Ten sam pokój · QR"]
+    D --> E["Dodaj pinezkę i sprawdź odbiór"]
+```
+
+1. Włącz tryb samolotowy na obu telefonach, a następnie ponownie włącz Bluetooth.
+2. Otwórz ten sam pokój (zeskanuj kod QR).
+3. Na jednym telefonie dodaj pinezkę.
+4. Sprawdź, czy pojawiła się na drugim urządzeniu.
+
+Logi modułu Bluetooth na Androidzie:
 
 ```sh
-docker compose up --build                    # repo root; :8080, data in a Docker volume
+adb logcat -s HextropBle
 ```
-or with Go:
+
+### Połączenie z serwerem przez internet
+
+Hextrail może działać bez serwera dzięki Bluetooth. Jeśli uczestnicy mają dostęp do internetu i potrzebują synchronizacji za pośrednictwem serwera, jego adres należy ustawić w zmiennej `EXPO_PUBLIC_HEXTROP_URL` **przed kompilacją lub tworzeniem pakietu JavaScript**.
+
+| Scenariusz | Wartość `EXPO_PUBLIC_HEXTROP_URL` | Dodatkowa konfiguracja |
+| --- | --- | --- |
+| Telefon Android przez USB, serwer na komputerze | `http://localhost:8080` | `adb reverse tcp:8080 tcp:8080` |
+| Telefon w tej samej sieci Wi-Fi | `http://<IP-komputera>:8080` | Zezwól na port 8080 w zaporze dla zaufanej sieci |
+| Emulator Androida, serwer na komputerze | `http://10.0.2.2:8080` | — |
+| Symulator iOS, serwer na Macu | `http://localhost:8080` | — |
+| Serwer publiczny | `https://twoja-domena` | HTTPS |
+
+Adres IP komputera sprawdzisz poleceniem:
+
+- Windows: `ipconfig`
+- macOS: `ipconfig getifaddr en0`
+
+W PowerShell zmienną ustawisz następująco:
+
+```powershell
+$env:EXPO_PUBLIC_HEXTROP_URL = "http://<IP-komputera>:8080"
+```
+
+Ustaw ją przed `npm run android`, `npx expo run:ios` lub `npx expo start`.
+
+W konfiguracji projektu Android dopuszcza połączenia nieszyfrowane przez `usesCleartextTraffic`, a iOS przez `NSAllowsArbitraryLoads` w pliku `app.json`. Dzięki temu podczas lokalnych testów możliwy jest także bezpośredni adres IP.
+
+Połączenia HTTP stosuj wyłącznie w kontrolowanym środowisku testowym. W publicznej wersji aplikacji używaj HTTPS; po konfiguracji domeny można usunąć wyjątek iOS zezwalający na połączenia nieszyfrowane.
+
+---
+
+## 6. Uruchamianie serwera
+
+Wybierz jedną z dwóch metod.
+
+### Metoda A — Docker
+
+W głównym katalogu repozytorium:
+
+```sh
+docker compose up --build
+```
+
+Serwer nasłuchuje na porcie **8080**, a dane są przechowywane w wolumenie Dockera.
+
+### Metoda B — Go
+
 ```sh
 cd server
-go run ./cmd/hextrop-server                   # :8080, database in server/data/hextrop.db
+go run ./cmd/hextrop-server
 ```
 
-Check: `curl http://localhost:8080/healthz` → `ok`.
+Serwer nasłuchuje na porcie **8080**, a baza SQLite znajduje się w `server/data/hextrop.db`.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `HEXTROP_ADDR` | `:8080` | listen address |
-| `HEXTROP_DB` | `data/hextrop.db` | SQLite file |
-| `HEXTROP_ROOM_TTL_DAYS` | `14` | delete rooms idle this long |
-| `HEXTROP_JOIN_PER_MIN` | `10` | join attempts per IP per minute |
-| `HEXTROP_TRUST_PROXY` | off | `1` only behind a reverse proxy that sets `X-Forwarded-For` |
-
----
-
-## 5. Tests
+### Sprawdzenie działania serwera
 
 ```sh
-npm test                    # repo root: core unit + property + cross-language vectors
-npm run test:e2e            # spawns the Go server, simulated phones go offline/online, checks convergence (needs Go)
+curl http://localhost:8080/healthz
+```
+
+Oczekiwana odpowiedź: `ok`. W Windows PowerShell można użyć również `curl.exe http://localhost:8080/healthz`.
+
+### Zmienne konfiguracyjne serwera
+
+| Zmienna | Wartość domyślna | Znaczenie |
+| --- | --- | --- |
+| `HEXTROP_ADDR` | `:8080` | Adres i port nasłuchiwania |
+| `HEXTROP_DB` | `data/hextrop.db` | Ścieżka do pliku SQLite |
+| `HEXTROP_ROOM_TTL_DAYS` | `14` | Usuwanie pokojów po określonej liczbie dni bez aktywności |
+| `HEXTROP_JOIN_PER_MIN` | `10` | Limit prób dołączenia z jednego adresu IP na minutę |
+| `HEXTROP_TRUST_PROXY` | Wyłączona | Ustaw `1` wyłącznie za zaufanym reverse proxy, które nadpisuje nagłówek `X-Forwarded-For` |
+
+---
+
+## 7. Testy
+
+Testy automatyczne sprawdzają logikę projektu, protokół wymiany danych oraz zgodność implementacji po stronie aplikacji i serwera.
+
+| Polecenie | Co sprawdza? | Gdzie uruchomić? |
+| --- | --- | --- |
+| `npm test` | Testy jednostkowe, testy właściwości (property-based) i zgodność wektorów protokołu | Główny katalog |
+| `npm run test:e2e` | Uruchamia serwer Go, symuluje urządzenia przechodzące między trybami offline i online oraz sprawdza zbieżność danych | Główny katalog; wymagany Go |
+| `npm run typecheck` | Kontrola zgodności typów | Główny katalog |
+| `go test ./...` | Testy serwera, w tym zgodność z tymi samymi wektorami protokołu | `server` |
+
+Uruchomienie z głównego katalogu:
+
+```sh
+npm test
+npm run test:e2e
 npm run typecheck
-cd server && go test ./...  # Go tests incl. the same vectors
+cd server
+go test ./...
 ```
 
 ---
 
-## 6. Troubleshooting
+## 8. Rozwiązywanie problemów
 
-| Problem | Fix |
-|---|---|
-| `No Android connected device found` | `adb devices` shows nothing: enable USB debugging, accept the prompt on the phone, or start an emulator |
-| `'adb' / 'java' is not recognized`, `gradlew` exit 9009 | environment variables from section 1 missing, open a new terminal |
-| `INSTALL_FAILED_USER_RESTRICTED` | Developer options → enable **Install via USB** (some phones have this extra switch) |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | an APK signed with a different key is installed: `adb uninstall pl.hextrop.app` |
-| `Filename longer than 260 characters` / `ninja: error` on Windows | use `npm run android` (not `npx expo run:android`), it builds in `C:\s` |
-| White screen / `Unable to load script` in a dev build | Metro is not running or unreachable: `npm start` in `apps/mobile`, and for USB `adb reverse tcp:8081 tcp:8081` |
-| App shows "offline" though the server runs | wrong `EXPO_PUBLIC_HEXTROP_URL` for your setup (table in section 3); it is baked in, so rebuild or restart Metro with `--clear` after changing it |
-| Map is blank | the base map needs internet the first time an area is viewed (it is cached afterwards); hexes and your trail always show |
-| Phones do not see each other over Bluetooth | Both need the room open on screen and Bluetooth on. Android: Settings → Apps → Hextrop → Permissions → **Nearby devices** → Allow, then restart the app. `adb logcat -s HextropBle` shows `peer <id> on …` when connected |
-| Emulator shows California | set the emulator's location: emulator `…` → Location |
+### Android i kompilacja
+
+| Problem | Rozwiązanie |
+| --- | --- |
+| `No Android connected device found` | Uruchom `adb devices`. Włącz debugowanie USB, zaakceptuj komunikat na telefonie lub uruchom emulator. |
+| `'adb' / 'java' is not recognized` lub kod zakończenia Gradle 9009 | Sprawdź zmienne środowiskowe z sekcji 2. Zamknij i ponownie otwórz terminal. |
+| `INSTALL_FAILED_USER_RESTRICTED` | W opcjach programistycznych włącz **Install via USB**, jeśli telefon posiada taką opcję. |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Zainstalowana wersja APK jest podpisana innym kluczem. Jeśli możesz usunąć jej dane lokalne, odinstaluj ją poleceniem `adb uninstall pl.hextrop.app`, a następnie zainstaluj nową. |
+| `Filename longer than 260 characters` lub `ninja: error` | Na Windows użyj `npm run android`, a nie `npx expo run:android`. Skrypt korzysta z krótszej ścieżki `C:\s`. |
+| Biały ekran lub `Unable to load script` | Uruchom Metro: `npm start` w `apps/mobile`. Przy USB wykonaj również `adb reverse tcp:8081 tcp:8081`. |
+
+Polecenie `adb uninstall pl.hextrop.app` usuwa aplikację wraz z jej lokalnymi danymi. W razie potrzeby zabezpiecz dane przed odinstalowaniem.
+
+### Sieć, mapa i Bluetooth
+
+| Problem | Rozwiązanie |
+| --- | --- |
+| Aplikacja pokazuje „Offline”, mimo że serwer działa | Sprawdź `EXPO_PUBLIC_HEXTROP_URL` według tabeli w sekcji 5. Po zmianie adresu przebuduj aplikację lub ponownie uruchom Metro z opcją `--clear`. |
+| Mapa jest pusta | Podkład mapy wymaga internetu przy pierwszym wyświetleniu obszaru. Później jest buforowany; heksagony i ślad mogą nadal być widoczne bez podkładu. |
+| Telefony nie wykrywają się przez Bluetooth | Upewnij się, że na obu telefonach jest otwarty ten sam pokój i włączony Bluetooth. Na Androidzie wybierz **Ustawienia → Aplikacje → Hextrail (lub Hextrop w starszej kompilacji) → Uprawnienia → Urządzenia w pobliżu → Zezwól** i uruchom aplikację ponownie. Log `adb logcat -s HextropBle` pokazuje `peer <id> on …` po nawiązaniu połączenia. |
+| Emulator pokazuje Kalifornię | Zmień pozycję emulatora: menu `…` → **Location**. |
+
+---
+
+**Hextrail** — dokumentacja uruchamiania i współpracy zespołu.
