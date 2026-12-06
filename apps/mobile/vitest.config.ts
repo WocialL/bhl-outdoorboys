@@ -24,7 +24,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
-      reportsDirectory: 'packages/core/coverage',
+      reportsDirectory: 'apps/mobile/coverage',
       include: ['apps/mobile/src/**/*.{ts,tsx}', 'apps/mobile/App.tsx'],
       exclude: ['apps/mobile/src/**/*.test.ts'],
     },

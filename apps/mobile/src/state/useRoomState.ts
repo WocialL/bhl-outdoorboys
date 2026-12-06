@@ -7,7 +7,7 @@ import { SqliteOpStore } from '../platform/db';
 import { useBattery } from '../platform/battery';
 import { startGps, stopGps } from '../platform/gps';
 import { randomBytes } from '../platform/rng';
-import { SERVER_URL, registerCode, roomFromPkg, saveCurrent } from './rooms';
+import { SERVER_URL, persistRegisteredCode, registerCode, roomFromPkg, saveCurrent } from './rooms';
 import type {
   CellAction, CellState, GpsStatus, IncomingAlert, LatLng, Member, Pin, PinKind, RoomPackage, SyncInfo,
 } from './types';
@@ -76,7 +76,12 @@ export function useRoomState(pkg: RoomPackage) {
         }
       });
       setSession(s);
-      if (!pkg.code) void registerCode(room).then((c) => c && !cancelled && setCode(c)); // offline-created room gets its code later
+      if (!pkg.code) void registerCode(room).then((c) => {
+        if (c && !cancelled) {
+          setCode(c);
+          void persistRegisteredCode(pkg, c);
+        }
+      }); // offline-created room gets its code later
 
       const g = await gpsStart;
       if (!cancelled) setGps(g === 'tracking' ? 'tracking' : g === 'foreground-only' ? 'foreground-only' : 'denied');

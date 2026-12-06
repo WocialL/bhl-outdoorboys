@@ -64,6 +64,12 @@ export async function joinByCode(code: string): Promise<RoomPackage> {
 export async function saveCurrent(p: RoomPackage): Promise<void> {
   await setApp('current', JSON.stringify(p));
 }
+
+/** Persist a server code assigned after the room was already created offline. */
+export async function persistRegisteredCode(pkg: RoomPackage, code: string): Promise<void> {
+  await saveCurrent({ ...pkg, code });
+}
+
 export async function loadCurrent(): Promise<RoomPackage | null> {
   const s = await getApp('current');
   if (!s) return null;

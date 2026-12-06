@@ -14,7 +14,7 @@ vi.mock('../platform/db', () => ({
 
 vi.mock('../platform/rng', () => ({ randomBytes: randomBytesMock }));
 
-import { clearCurrent, createRoomLocal, joinByCode, loadCurrent, parsePackage, pkgFromRoom, registerCode, roomFromPkg, saveCurrent } from './rooms';
+import { clearCurrent, createRoomLocal, joinByCode, loadCurrent, parsePackage, persistRegisteredCode, pkgFromRoom, registerCode, roomFromPkg, saveCurrent } from './rooms';
 
 const room = () => createRoom({ name: 'Akcja leśna', originLat: 52.3, originLng: 20.56 }, (n) => new Uint8Array(n).fill(3));
 
@@ -65,6 +65,14 @@ describe('mobile room creation and registration', () => {
     const timedOut = registerCode(r);
     await vi.advanceTimersByTimeAsync(4000);
     await expect(timedOut).resolves.toBeNull();
+  });
+
+  it('persists a code assigned after an offline room was already opened', async () => {
+    const pkg = pkgFromRoom(room(), null);
+
+    await persistRegisteredCode(pkg, 'ZX98YU');
+
+    await expect(loadCurrent()).resolves.toEqual({ ...pkg, code: 'ZX98YU' });
   });
 });
 

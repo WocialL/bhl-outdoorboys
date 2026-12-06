@@ -15,3 +15,7 @@ MapLibre (`@maplibre/maplibre-react-native`) with the [OpenFreeMap](https://open
 - `src/state/`: `useRoomState` (hook over `RoomSession` from `@hextrop/core`), `rooms.ts` (create/join/invite, current room)
 - `src/platform/`: SQLite op store, GPS (foreground + background task), RNG, battery
 - `plugins/with-short-cxx-dir.js`, `scripts/android.mjs`: Windows build workaround for the 260-character path limit
+
+## Tests
+
+Run the mobile tests from the repository root with `npm run test:mobile`. Run `npm run test:coverage` from the root for one combined core and mobile report at `packages/core/coverage/index.html`. A mobile-only report, when needed, is written to `apps/mobile/coverage/index.html`.

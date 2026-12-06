@@ -14,7 +14,7 @@ Aplikację zaprojektowano zgodnie z podejściem **offline-first**. Telefony znaj
 
 ---
 
-Nazwa projektu to **Hextrail**. Identyfikatory techniczne, ścieżki i zmienne środowiskowe zawierające `hextrop` lub `HEXTROP` pozostawiono zgodnie z dostarczoną dokumentacją kodu.
+Nazwa projektu to **Hextrail**. Identyfikatory techniczne, ścieżki i zmienne środowiskowe zawierające `hextrop` lub `HEXTROP` są pozostałością po starej nazwie i w najbliższej przyszłości zostaną zmienione, aby zachować jednoznaczność i integralność projektu.
 
 ## Spis treści
 

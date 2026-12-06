@@ -1,16 +1,13 @@
 export let stateValues: unknown[] = [];
 let stateCursor = 0;
-export const effects: (() => unknown)[] = [];
 
 export function beginRender(seed: unknown[] = []) {
   stateValues = seed.slice();
   stateCursor = 0;
-  effects.length = 0;
 }
 
 export function rerender() {
   stateCursor = 0;
-  effects.length = 0;
 }
 
 export function useState<T>(initial: T): [T, (next: T | ((previous: T) => T)) => void] {
@@ -33,6 +30,4 @@ export function useRef<T>(current: T) {
   return { current };
 }
 
-export function useEffect(effect: () => unknown, _deps?: unknown[]) {
-  effects.push(effect);
-}
+export function useEffect(_effect: () => unknown, _deps?: unknown[]) {}
