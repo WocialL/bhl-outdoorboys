@@ -193,7 +193,7 @@ func (s *Store) CoverCells(rid [8]byte) (int, error) {
 		if err != nil {
 			continue
 		}
-		if cells, ok := proto.ParseCover(op.Payload); ok {
+		if cells, ok := proto.DecodeCover(op.Payload); ok {
 			for _, c := range cells {
 				set[c] = struct{}{}
 			}
@@ -221,9 +221,7 @@ func (s *Store) LoadPresence(rid [8]byte) ([]proto.Presence, error) {
 		if err := rows.Scan(&raw); err != nil {
 			return nil, err
 		}
-		r := proto.NewReader(raw)
-		p := proto.ReadPresence(r)
-		if r.Err == nil {
+		if p, err := proto.DecodePresence(raw); err == nil {
 			out = append(out, p)
 		}
 	}

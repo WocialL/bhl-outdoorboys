@@ -8,7 +8,6 @@ Offline-first coordination of a search for a missing person: every phone records
 | `packages/core` | Protocol, merge, GPS → cells, sync engine (TypeScript, used by the app); `test/` has unit, property and E2E tests |
 | `server` | Go relay: checks op signatures, stores ops in SQLite, pushes them to connected phones |
 | `docs` | [PROTOCOL.md](docs/PROTOCOL.md) (normative), [protocol-vectors.json](docs/protocol-vectors.json) (byte-exact examples both TS and Go tests must match), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [AUDIT.md](docs/AUDIT.md) |
-| `legacy/` | Original prototypes, reference only, not built |
 
 **Expo Go does not work.** The app uses native modules that Expo Go does not contain (MapLibre, background location). You always build the app yourself (a "dev build"), as below.
 

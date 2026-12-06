@@ -4,13 +4,12 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
-	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -36,77 +35,21 @@ func newTestRoom(t *testing.T) testRoom {
 	rand.Read(r.RID[:])
 	rand.Read(r.Secret[:])
 	r.Name, r.LatE7, r.LngE7, r.RingK, r.Res = "Test", 523000000, 205600000, 12, 11
-	w := &proto.Writer{}
-	w.U8(1)
-	w.Bytes(r.RID[:])
-	w.Bytes(r.Secret[:])
-	w.I32(r.LatE7)
-	w.I32(r.LngE7)
-	w.U8(r.RingK)
-	w.U8(r.Res)
-	w.Bytes([]byte(r.Name))
-	inv := proto.InvitePrefix + base64.RawURLEncoding.EncodeToString(w.B)
-	return testRoom{r, inv, r.Keys()}
+	return testRoom{r, r.Invite(), r.Keys()}
 }
 
-func (tr testRoom) sign(author byte, seq, lc uint64, typ byte, payload []byte) proto.Op {
-	w := &proto.Writer{}
-	var a [8]byte
-	for i := range a {
-		a[i] = author
-	}
-	w.Bytes(a[:])
-	w.Uvarint(seq)
-	w.Uvarint(lc)
-	w.U8(typ)
-	w.Uvarint(uint64(len(payload)))
-	w.Bytes(payload)
-	body := append([]byte(nil), w.B...)
-	m := hmacTag(tr.keys, tr.room.RID, body)
-	raw := append(body, m...)
-	op, err := proto.DecodeOp(raw)
-	if err != nil {
-		panic(err)
-	}
-	return op
+func (tr testRoom) sign(author byte, seq, lc uint64, typ proto.OpType, payload []byte) proto.Op {
+	return proto.SignOp(tr.keys, tr.room.RID, [8]byte(bytes.Repeat([]byte{author}, 8)), seq, lc, typ, payload)
 }
 
-// a valid res-12 cell: take a real one and vary the three finest digits.
-const baseCell uint64 = 0x8c1f523606b01ff // placeholder, replaced in init by a valid structural cell
+// cellN returns distinct cell ids; the server does not interpret cells, so any values work.
+func cellN(n int) uint64 { return 0x8c1f523606b01ff + uint64(n) }
 
-func cellN(n int) uint64 {
-	c := baseCell
-	for d := 0; d < 3; d++ { // digits 12,11,10 at shifts 9,12,15
-		shift := uint(9 + 3*d)
-		c = c&^(7<<shift) | uint64(n%7)<<shift
-		n /= 7
-	}
-	return c
-}
+func coverPayload(cells ...uint64) []byte { return proto.EncodeCover(cells) }
 
-func coverPayload(cells ...uint64) []byte {
-	sort.Slice(cells, func(i, j int) bool { return cells[i] < cells[j] })
-	w := &proto.Writer{}
-	w.Uvarint(uint64(len(cells)))
-	var prev uint64
-	for i, c := range cells {
-		if i == 0 {
-			w.Uvarint(c)
-		} else {
-			w.Uvarint(c - prev)
-		}
-		prev = c
-	}
-	return w.B
-}
-
+// alertPayload: kind=3 (SOS), flags=0, time, note. The server treats it as opaque bytes.
 func alertPayload(note string) []byte {
-	w := &proto.Writer{}
-	w.U8(3)
-	w.U8(0)
-	w.Uvarint(1_700_000_000)
-	w.Bytes([]byte(note))
-	return w.B
+	return append(binary.AppendUvarint([]byte{3, 0}, 1_700_000_000), note...)
 }
 
 func newServer(t *testing.T, cfg Config) (*httptest.Server, *store.Store) {
@@ -192,18 +135,10 @@ func TestRoomLifecycleAndJoinRateLimit(t *testing.T) {
 		t.Fatalf("re-register: %d", resp.StatusCode)
 	}
 	// same rid, other secret -> 409
-	evil := tr
-	evil.room.Secret[0] ^= 1
-	w := &proto.Writer{}
-	w.U8(1)
-	w.Bytes(evil.room.RID[:])
-	w.Bytes(evil.room.Secret[:])
-	w.I32(1)
-	w.I32(1)
-	w.U8(12)
-	w.U8(11)
-	w.Bytes([]byte("X"))
-	resp, _ = http.Post(ts.URL+"/v1/rooms", "text/plain", strings.NewReader(proto.InvitePrefix+base64.RawURLEncoding.EncodeToString(w.B)))
+	evil := tr.room
+	evil.Secret[0] ^= 1
+	evil.Name = "X"
+	resp, _ = http.Post(ts.URL+"/v1/rooms", "text/plain", strings.NewReader(evil.Invite()))
 	if resp.StatusCode != 409 {
 		t.Fatalf("conflict: %d", resp.StatusCode)
 	}

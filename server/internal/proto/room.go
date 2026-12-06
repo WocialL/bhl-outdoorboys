@@ -7,66 +7,101 @@ import (
 	"strings"
 )
 
-const InvitePrefix = "S1."
+const (
+	InvitePrefix  = "S1."
+	inviteVersion = 1
+	displayRes    = 11
+	maxRoomName   = 40
+)
 
+// Room is what an invite (QR code / "S1." string) carries. The secret never leaves invites and phones.
 type Room struct {
 	RID    [8]byte
 	Secret [16]byte
 	Name   string
-	LatE7  int32
+	LatE7  int32 // area origin (IPP), degrees * 1e7
 	LngE7  int32
-	RingK  byte
-	Res    byte
+	RingK  byte // area radius in H3 rings
+	Res    byte // display resolution, always 11 in v1
 }
 
+// Keys are derived from the room secret: Mac authenticates ops/presence, Token authorises server access.
 type Keys struct {
 	Mac   [32]byte
 	Token [16]byte
 }
 
-func mac(key, msg []byte) []byte {
+func hmacSHA256(key []byte, parts ...[]byte) []byte {
 	h := hmac.New(sha256.New, key)
-	h.Write(msg)
+	for _, p := range parts {
+		h.Write(p)
+	}
 	return h.Sum(nil)
 }
 
-func DeriveKeys(rid [8]byte, secret [16]byte) Keys {
-	var k Keys
-	copy(k.Mac[:], mac(secret[:], []byte("siatka/v1/mac")))
-	copy(k.Token[:], mac(secret[:], append([]byte("siatka/v1/access"), rid[:]...))[:16])
+func DeriveKeys(rid [8]byte, secret [16]byte) (k Keys) {
+	copy(k.Mac[:], hmacSHA256(secret[:], []byte("siatka/v1/mac")))
+	copy(k.Token[:], hmacSHA256(secret[:], []byte("siatka/v1/access"), rid[:]))
 	return k
 }
 
 func (r Room) Keys() Keys { return DeriveKeys(r.RID, r.Secret) }
 
+// tag is the 8-byte authenticator of a signed record: HMAC(mac, rid || body)[:8].
+func (k Keys) tag(rid [8]byte, body []byte) (t [TagLen]byte) {
+	copy(t[:], hmacSHA256(k.Mac[:], rid[:], body))
+	return t
+}
+
+func (k Keys) verify(rid [8]byte, body []byte, got [TagLen]byte) bool {
+	want := k.tag(rid, body)
+	return hmac.Equal(want[:], got[:])
+}
+
+func validLatLng(lat, lng int32) bool {
+	return lat >= -900_000_000 && lat <= 900_000_000 && lng >= -1_800_000_000 && lng <= 1_800_000_000
+}
+
+// DecodeInvite parses "S1." + base64url(ver, rid, secret, lat, lng, ringK, res, name).
 func DecodeInvite(s string) (Room, error) {
-	s = strings.TrimSpace(s)
-	if !strings.HasPrefix(s, InvitePrefix) {
+	s, ok := strings.CutPrefix(strings.TrimSpace(s), InvitePrefix)
+	if !ok {
 		return Room{}, ErrMalformed
 	}
-	raw, err := base64.RawURLEncoding.DecodeString(s[len(InvitePrefix):])
+	raw, err := base64.RawURLEncoding.DecodeString(s)
 	if err != nil {
 		return Room{}, ErrMalformed
 	}
-	r := NewReader(raw)
-	if r.U8() != 1 {
+	d := decoder{b: raw}
+	if d.byte() != inviteVersion {
 		return Room{}, ErrVersion
 	}
-	var room Room
-	copy(room.RID[:], r.Bytes(8))
-	copy(room.Secret[:], r.Bytes(16))
-	room.LatE7 = r.I32()
-	room.LngE7 = r.I32()
-	room.RingK = r.U8()
-	room.Res = r.U8()
-	name := r.Rest()
-	if r.Err != nil {
-		return Room{}, r.Err
+	room := Room{
+		RID:    d.id8(),
+		Secret: d.id16(),
+		LatE7:  d.int32(),
+		LngE7:  d.int32(),
+		RingK:  d.byte(),
+		Res:    d.byte(),
+		Name:   string(d.rest()),
 	}
-	room.Name = string(name)
-	if room.Res != 11 || room.Name == "" || len(name) > 40 ||
-		room.LatE7 > 900000000 || room.LatE7 < -900000000 || room.LngE7 > 1800000000 || room.LngE7 < -1800000000 {
+	if d.err != nil {
+		return Room{}, d.err
+	}
+	if room.Res != displayRes || room.Name == "" || len(room.Name) > maxRoomName || !validLatLng(room.LatE7, room.LngE7) {
 		return Room{}, ErrMalformed
 	}
 	return room, nil
+}
+
+// Invite encodes the room as an "S1." string (inverse of DecodeInvite).
+func (r Room) Invite() string {
+	b := []byte{inviteVersion}
+	b = append(b, r.RID[:]...)
+	b = append(b, r.Secret[:]...)
+	b = appendInt32(b, r.LatE7)
+	b = appendInt32(b, r.LngE7)
+	b = append(b, r.RingK, r.Res)
+	b = append(b, r.Name...)
+	return InvitePrefix + base64.RawURLEncoding.EncodeToString(b)
 }

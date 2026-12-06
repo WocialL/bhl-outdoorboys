@@ -1,6 +1,6 @@
 # Siatka audit (Phase 0)
 
-Scope: the four repos that were dropped into this folder. Findings are what the code does today, not what the READMEs hope for.
+Scope: the four repos that were dropped into this folder. (The three prototype repos were later kept under `legacy/` and then deleted; they remain in git history before the commit that removed them.) Findings are what the code does today, not what the READMEs hope for.
 
 **Verdict on the stated assumptions: they hold.** The target UI is React Native + Expo (dev build). The server does not exist yet in any language (the only backend is a throw-away Node prototype), so choosing Go contradicts nothing. The one repo that is *not* RN (`siatka-demo`) is a Capacitor/web lab plus an iOS CoreBluetooth module, and it is the P2P reference for the next iteration. No STOP condition.
 

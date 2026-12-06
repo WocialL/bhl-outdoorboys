@@ -1,6 +1,7 @@
 package proto
 
 import (
+	"bytes"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -14,14 +15,7 @@ type vectors struct {
 	} `json:"room"`
 	Varints    []struct{ Value, Hex string } `json:"varints"`
 	BadVarints []string                      `json:"badVarints"`
-	Cells      []struct {
-		Hex      string
-		Valid12  bool
-		Valid11  bool
-		Parent11 *string
-		Parent10 *string
-	} `json:"cells"`
-	Ops []struct {
+	Ops        []struct {
 		Name, Author, Payload, Raw string
 		Seq, LC                    uint64
 		Type                       byte
@@ -56,33 +50,21 @@ func unhex(t *testing.T, s string) []byte {
 	return b
 }
 
-func cellFromHex(t *testing.T, s string) uint64 {
-	t.Helper()
-	v, err := strconv.ParseUint(s, 16, 64)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return v
-}
-
 func TestVarints(t *testing.T) {
 	v := load(t)
 	for _, c := range v.Varints {
 		want, _ := strconv.ParseUint(c.Value, 10, 64)
-		w := &Writer{}
-		w.Uvarint(want)
-		if hex.EncodeToString(w.B) != c.Hex {
-			t.Errorf("encode %s: got %x want %s", c.Value, w.B, c.Hex)
+		if got := appendUvarint(nil, want); hex.EncodeToString(got) != c.Hex {
+			t.Errorf("encode %s: got %x want %s", c.Value, got, c.Hex)
 		}
-		r := NewReader(unhex(t, c.Hex))
-		if got := r.Uvarint(); got != want || r.Err != nil {
-			t.Errorf("decode %s: got %d err %v", c.Value, got, r.Err)
+		d := decoder{b: unhex(t, c.Hex)}
+		if got := d.uvarint(); got != want || d.err != nil || len(d.b) != 0 {
+			t.Errorf("decode %s: got %d err %v", c.Value, got, d.err)
 		}
 	}
 	for _, h := range v.BadVarints {
-		r := NewReader(unhex(t, h))
-		r.Uvarint()
-		if r.Err == nil {
+		d := decoder{b: unhex(t, h)}
+		if d.uvarint(); d.err == nil {
 			t.Errorf("bad varint %s accepted", h)
 		}
 	}
@@ -104,22 +86,8 @@ func TestRoomKeysAndInvite(t *testing.T) {
 	if _, err := DecodeInvite("hello"); err == nil {
 		t.Fatal("junk invite accepted")
 	}
-}
-
-func TestCells(t *testing.T) {
-	for _, c := range load(t).Cells {
-		cell := cellFromHex(t, c.Hex)
-		if ValidCell(cell, 12) != c.Valid12 || ValidCell(cell, 11) != c.Valid11 {
-			t.Errorf("validity mismatch for %s", c.Hex)
-		}
-		if c.Parent11 != nil && c.Valid12 {
-			if got := ParentOf(cell, 11); got != cellFromHex(t, *c.Parent11) {
-				t.Errorf("parent11 %s: got %x want %s", c.Hex, got, *c.Parent11)
-			}
-			if got := ParentOf(cell, 10); got != cellFromHex(t, *c.Parent10) {
-				t.Errorf("parent10 %s: got %x want %s", c.Hex, got, *c.Parent10)
-			}
-		}
+	if again, err := DecodeInvite(room.Invite()); err != nil || again != room {
+		t.Fatalf("invite round trip: %v", err)
 	}
 }
 
@@ -135,13 +103,19 @@ func TestOpsVerifyAndRoundTrip(t *testing.T) {
 		if !op.Verify(k, room.RID) {
 			t.Errorf("%s: tag does not verify", o.Name)
 		}
-		if op.Seq != o.Seq || op.LC != o.LC || op.Type != o.Type || hex.EncodeToString(op.Payload) != o.Payload || hex.EncodeToString(op.Author[:]) != o.Author {
+		if op.Seq != o.Seq || op.LC != o.LC || op.Type != OpType(o.Type) || hex.EncodeToString(op.Payload) != o.Payload || hex.EncodeToString(op.Author[:]) != o.Author {
 			t.Errorf("%s: fields differ", o.Name)
 		}
+		if again := SignOp(k, room.RID, op.Author, op.Seq, op.LC, op.Type, op.Payload); !bytes.Equal(again.Raw, op.Raw) {
+			t.Errorf("%s: SignOp does not reproduce the vector bytes", o.Name)
+		}
 		if o.Name == "cover" {
-			cells, ok := ParseCover(op.Payload)
+			cells, ok := DecodeCover(op.Payload)
 			if !ok || len(cells) != 4 {
 				t.Errorf("cover payload parse: ok=%v n=%d", ok, len(cells))
+			}
+			if !bytes.Equal(EncodeCover(cells), op.Payload) {
+				t.Error("cover payload re-encode differs")
 			}
 		}
 	}
