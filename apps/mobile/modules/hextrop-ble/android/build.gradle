@@ -3,11 +3,11 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
-group = 'pl.siatka'
+group = 'pl.hextrop'
 version = '0.1.0'
 
 android {
-  namespace "expo.modules.siatkable"
+  namespace "expo.modules.hextropble"
   defaultConfig {
     versionCode 1
     versionName '0.1.0'

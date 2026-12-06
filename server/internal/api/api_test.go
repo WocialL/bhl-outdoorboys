@@ -16,9 +16,9 @@ import (
 
 	"github.com/coder/websocket"
 
-	"siatka/server/internal/hub"
-	"siatka/server/internal/proto"
-	"siatka/server/internal/store"
+	"hextrop/server/internal/hub"
+	"hextrop/server/internal/proto"
+	"hextrop/server/internal/store"
 )
 
 // ---- test helpers (a minimal Go "client": the server itself never signs) -------------------

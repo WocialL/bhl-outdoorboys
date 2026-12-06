@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["HextropBleModule"] },
+  "android": { "modules": ["expo.modules.hextropble.HextropBleModule"] }
+}

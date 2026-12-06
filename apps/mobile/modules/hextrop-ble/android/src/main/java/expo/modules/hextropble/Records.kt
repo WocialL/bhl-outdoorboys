@@ -1,4 +1,4 @@
-package expo.modules.siatkable
+package expo.modules.hextropble
 
 import java.io.ByteArrayOutputStream
 import java.util.UUID

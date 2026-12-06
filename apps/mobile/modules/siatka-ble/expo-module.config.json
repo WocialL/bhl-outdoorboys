@@ -1,5 +1,0 @@
-{
-  "platforms": ["apple", "android"],
-  "apple": { "modules": ["SiatkaBleModule"] },
-  "android": { "modules": ["expo.modules.siatkable.SiatkaBleModule"] }
-}

@@ -1,4 +1,4 @@
-# Siatka mobile app (Expo / React Native)
+# Hextrop mobile app (Expo / React Native)
 
 Dev build (not Expo Go): `npm install`, then `npm run android` (see the root README for Windows notes) or `npx expo run:ios` on a Mac.
 
@@ -12,6 +12,6 @@ MapLibre (`@maplibre/maplibre-react-native`) with the [OpenFreeMap](https://open
 - `src/screens/`: `JoinScreen`, `ScanQrScreen`, `CreateRoomScreen`, `RoomScreen` (map + bottom sheet)
 - `src/components/`: `BaseMap` (MapLibre + OpenFreeMap), `CoverageMap` (H3 hexes, trail, markers), SOS button (2 s hold), cell menu, team, sync card, legend
 - `src/coverage/colors.ts`: coverage colour scale (0% / 1-49% / 50-99% / 100%), derived from coverage, never stored
-- `src/state/`: `useRoomState` (hook over `RoomSession` from `@siatka/core`), `rooms.ts` (create/join/invite, current room)
+- `src/state/`: `useRoomState` (hook over `RoomSession` from `@hextrop/core`), `rooms.ts` (create/join/invite, current room)
 - `src/platform/`: SQLite op store, GPS (foreground + background task), RNG, battery
 - `plugins/with-short-cxx-dir.js`, `scripts/android.mjs`: Windows build workaround for the 260-character path limit

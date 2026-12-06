@@ -1,13 +1,13 @@
 {
-  "name": "siatka",
+  "name": "hextrop",
   "private": true,
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
-    "test": "npm run test -w @siatka/core",
-    "test:e2e": "npm run test:e2e -w @siatka/core",
-    "typecheck": "npm run typecheck -w @siatka/core",
-    "vectors": "npm run vectors -w @siatka/core"
+    "test": "npm run test -w @hextrop/core",
+    "test:e2e": "npm run test:e2e -w @hextrop/core",
+    "typecheck": "npm run typecheck -w @hextrop/core",
+    "vectors": "npm run vectors -w @hextrop/core"
   }
 }

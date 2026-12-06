@@ -1,4 +1,4 @@
-package expo.modules.siatkable
+package expo.modules.hextropble
 
 import android.util.Base64
 import expo.modules.kotlin.Promise
@@ -11,7 +11,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
  * Events: peerConnected {peerId, role}, peerDisconnected {peerId, reason}, message {peerId, data}, state {...}.
  * Frames are opaque here; the JS sync engine verifies everything it receives.
  */
-class SiatkaBleModule : Module() {
+class HextropBleModule : Module() {
   private var mesh: BleMesh? = null
 
   private fun mesh(): BleMesh = mesh ?: BleMesh(context) { name, body -> sendEvent(name, body) }.also { mesh = it }
@@ -19,7 +19,7 @@ class SiatkaBleModule : Module() {
   private val context get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
 
   override fun definition() = ModuleDefinition {
-    Name("SiatkaBle")
+    Name("HextropBle")
 
     Events("peerConnected", "peerDisconnected", "message", "state")
 

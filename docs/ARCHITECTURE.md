@@ -28,7 +28,7 @@ apps/mobile ──uses──> packages/core ──speaks──> server (Go, SQLi
 |---|---|
 | SQLite on the server, not Postgres | `docker compose up` stays one container; the store is a small interface, swapping is local to `server/internal/store`. Pure Go driver, no cgo. |
 | HMAC with a shared room key instead of per-user signatures | 8-byte tags keep BLE frames tiny. Cost: members can impersonate each other (documented in PROTOCOL.md section 11). |
-| Shared `@siatka/core` in TypeScript, Go only validates and relays | Merge logic is needed on phones; the server never derives state. This avoids a second implementation of merge. Cross-language parity is guaranteed for what both implement (codec, tags, frames; the server does not interpret H3 cells, phones validate them) by `docs/protocol-vectors.json`. |
+| Shared `@hextrop/core` in TypeScript, Go only validates and relays | Merge logic is needed on phones; the server never derives state. This avoids a second implementation of merge. Cross-language parity is guaranteed for what both implement (codec, tags, frames; the server does not interpret H3 cells, phones validate them) by `docs/protocol-vectors.json`. |
 | Coverage leaf = H3 res 12, display = res 11 (7 children) | Matches the UI's existing 25 m cells; percentages are derived from 7 sub-cells. Pentagons are approximated. |
 | Visibility radius 10 m, interpolation every 5 m | One fix per 10 s is about 14 m of walking; without interpolation most cells on the way would be missed. |
 | Raw track never stored in ops. The blue trail on the map is kept in memory on the phone | Privacy and size. It is lost on app restart (could be persisted locally later; still never transmitted). |
@@ -39,7 +39,7 @@ apps/mobile ──uses──> packages/core ──speaks──> server (Go, SQLi
 
 ## Peer to peer over Bluetooth
 
-- `apps/mobile/modules/siatka-ble`: a local Expo module (Kotlin `BleMesh.kt`, Swift `BleMesh.swift`). Each phone is GATT server and client at once. The module only moves opaque frames and knows nothing about ops. JS API: `start(serviceUuid, localId)`, `stop()`, `send(peerId, base64)`, events `peerConnected`, `peerDisconnected`, `message`, `state`. Wire details: PROTOCOL.md section 10.
+- `apps/mobile/modules/hextrop-ble`: a local Expo module (Kotlin `BleMesh.kt`, Swift `BleMesh.swift`). Each phone is GATT server and client at once. The module only moves opaque frames and knows nothing about ops. JS API: `start(serviceUuid, localId)`, `stop()`, `send(peerId, base64)`, events `peerConnected`, `peerDisconnected`, `message`, `state`. Wire details: PROTOCOL.md section 10.
 - `apps/mobile/src/platform/ble.ts`: `BleTransport` turns each connected peer into a core `Link` of kind `peer`. It asks for the Bluetooth permission only after the location dialogs are answered, because Android silently denies a second permission request made while another dialog is open.
 - `SyncEngine` relays: ops new to this phone go to every other link, presence too, and the status counts `peers`. The UI shows "Offline, N obok" ("N nearby") and a Bluetooth line in the sync card.
 - The same engine runs over WebSocket and BLE at once. A phone that has internet and Bluetooth neighbours is their gateway to the server, with no special code.

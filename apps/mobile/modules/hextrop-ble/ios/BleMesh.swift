@@ -97,7 +97,7 @@ private final class ServerLink: Link {
 }
 
 final class BleMesh: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDelegate, CBPeripheralDelegate {
-  private let q = DispatchQueue(label: "siatka-ble")
+  private let q = DispatchQueue(label: "hextrop-ble")
   private let emit: (String, [String: Any]) -> Void
   private var central: CBCentralManager?
   private var periph: CBPeripheralManager?
@@ -265,7 +265,7 @@ final class BleMesh: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDele
 
   func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
     guard let l = links["c:\(p.identifier.uuidString)"] else { return }
-    guard error == nil, let s = p.services?.first(where: { $0.uuid == service }) else { return drop(l, "no siatka service") }
+    guard error == nil, let s = p.services?.first(where: { $0.uuid == service }) else { return drop(l, "no hextrop service") }
     p.discoverCharacteristics([rxUUID, txUUID], for: s)
   }
 
@@ -273,7 +273,7 @@ final class BleMesh: NSObject, CBCentralManagerDelegate, CBPeripheralManagerDele
     guard let l = links["c:\(p.identifier.uuidString)"] as? CentralLink else { return }
     let rx = s.characteristics?.first(where: { $0.uuid == rxUUID })
     let txc = s.characteristics?.first(where: { $0.uuid == txUUID })
-    guard error == nil, let rx, let txc else { return drop(l, "no siatka characteristics") }
+    guard error == nil, let rx, let txc else { return drop(l, "no hextrop characteristics") }
     l.rx = rx
     p.setNotifyValue(true, for: txc)
   }

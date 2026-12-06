@@ -12,6 +12,7 @@ import type { LatLng, RoomPackage } from '../state/types';
 
 type Props = { onCreated: (pkg: RoomPackage) => void; onBack: () => void };
 
+// Only until the phone's own position is known (startAtMyLocation), e.g. when location is not allowed.
 const START: LatLng = { lat: 52.2297, lng: 21.0122 };
 
 export default function CreateRoomScreen({ onCreated, onBack }: Props) {
@@ -37,12 +38,12 @@ export default function CreateRoomScreen({ onCreated, onBack }: Props) {
 
   const share = () => {
     if (!pkg) return;
-    Share.share({ message: pkg.code ? `Dołącz do akcji „${pkg.name}” w aplikacji Siatka. Kod: ${pkg.code}` : `Dołącz do akcji „${pkg.name}” w aplikacji Siatka (wklej lub zeskanuj): ${pkg.invite}` });
+    Share.share({ message: pkg.code ? `Dołącz do akcji „${pkg.name}” w aplikacji Hextrop. Kod: ${pkg.code}` : `Dołącz do akcji „${pkg.name}” w aplikacji Hextrop (wklej lub zeskanuj): ${pkg.invite}` });
   };
 
   return (
     <View style={styles.root}>
-      <BaseMap center={START} zoom={14} onPress={(p) => { if (!pkg) setIpp(p); }}>
+      <BaseMap center={START} zoom={14} startAtMyLocation onPress={(p) => { if (!pkg) setIpp(p); }}>
         {ipp && (
           <GeoJSONSource id="area" data={circlePolygon(ipp, radiusM)}>
             <Layer id="area-fill" type="fill" paint={{ 'fill-color': 'rgba(52,209,134,0.18)' }} />

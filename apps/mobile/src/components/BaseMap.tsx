@@ -1,6 +1,6 @@
-import React, { type ReactNode, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import React, { type ReactNode, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Camera, type CameraRef, Map, type MapProps, type MapRef } from '@maplibre/maplibre-react-native';
+import { Camera, type CameraRef, Map, Marker, type MapProps, type MapRef } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import { colors, fonts } from '../theme';
 import type { LatLng } from '../state/types';
@@ -17,8 +17,11 @@ const LOCATE_ZOOM = 17;
 export type BaseMapHandle = { flyTo: (p: LatLng, zoom?: number) => void };
 
 type Props = {
+  /** Initial camera position; with startAtMyLocation only a fallback until the phone knows where it is. */
   center: LatLng;
   zoom: number;
+  /** Move to the phone's own position as soon as it is known and mark it (screens outside a room). */
+  startAtMyLocation?: boolean;
   interactive?: boolean;
   /** Last known own position from the session, if any. The locate button falls back to the OS when null. */
   me?: LatLng | null;
@@ -38,14 +41,45 @@ async function locateOnce(): Promise<LatLng | null> {
   return { lat: l.coords.latitude, lng: l.coords.longitude };
 }
 
-export default function BaseMap({ center, zoom, interactive = true, me, controlsTop = 200, onPress, ref, children }: Props) {
+/** Metres between two points (equirectangular; fine for "did it move noticeably"). */
+const distM = (a: LatLng, b: LatLng) => {
+  const k = Math.cos(((a.lat + b.lat) / 2) * (Math.PI / 180));
+  return Math.hypot(a.lat - b.lat, (a.lng - b.lng) * k) * 111_320;
+};
+
+export default function BaseMap({ center, zoom, startAtMyLocation, interactive = true, me, controlsTop = 200, onPress, ref, children }: Props) {
   const map = useRef<MapRef>(null);
   const camera = useRef<CameraRef>(null);
   const [locating, setLocating] = useState(false);
   const [locateFailed, setLocateFailed] = useState(false);
+  const [here, setHere] = useState<LatLng | null>(null);
 
   const flyTo = (p: LatLng, z = LOCATE_ZOOM) => camera.current?.easeTo({ center: [p.lng, p.lat], zoom: z, duration: 500 });
   useImperativeHandle(ref, () => ({ flyTo }));
+
+  // Any cached OS position first (instant, even if old), then one fresh fix; move again only if it differs noticeably.
+  useEffect(() => {
+    if (!startAtMyLocation) return;
+    let alive = true;
+    let shown: LatLng | null = null;
+    const show = (p: LatLng) => {
+      if (!alive) return;
+      if (!shown || distM(shown, p) > 50) flyTo(p, zoom);
+      shown = p;
+      setHere(p);
+    };
+    (async () => {
+      const perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') return;
+      const last = await Location.getLastKnownPositionAsync();
+      if (last) show({ lat: last.coords.latitude, lng: last.coords.longitude });
+      const cur = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      show({ lat: cur.coords.latitude, lng: cur.coords.longitude });
+    })().catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [startAtMyLocation]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomBy = async (d: number) => {
     const z = (await map.current?.getZoom()) ?? zoom;
@@ -55,7 +89,7 @@ export default function BaseMap({ center, zoom, interactive = true, me, controls
   const locate = async () => {
     if (locating) return;
     setLocateFailed(false);
-    if (me) return flyTo(me);
+    if (me ?? here) return flyTo((me ?? here)!);
     setLocating(true);
     try {
       const p = await locateOnce();
@@ -94,6 +128,11 @@ export default function BaseMap({ center, zoom, interactive = true, me, controls
       >
         <Camera ref={camera} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} initialViewState={{ center: [center.lng, center.lat], zoom }} />
         {children}
+        {startAtMyLocation && here && (
+          <Marker id="here" lngLat={[here.lng, here.lat]} anchor="center">
+            <View style={styles.here} />
+          </Marker>
+        )}
       </Map>
 
       {interactive && (
@@ -151,6 +190,7 @@ export function circlePolygon(c: LatLng, radiusM: number, steps = 64): GeoJSON.F
 const BTN = 52;
 const styles = StyleSheet.create({
   controls: { position: 'absolute', right: 16, gap: 12, alignItems: 'center' },
+  here: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#2F6BFF', borderWidth: 3, borderColor: '#FFFFFF' },
   group: {
     width: BTN, borderRadius: 14, backgroundColor: '#FFFFFF', overflow: 'hidden',
     shadowColor: '#101820', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 6,

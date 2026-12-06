@@ -19,4 +19,4 @@ interface NativeBle {
 }
 
 /** null when the app was built without the native module (e.g. Expo Go): P2P is then simply unavailable. */
-export const SiatkaBle = requireOptionalNativeModule<NativeBle>('SiatkaBle');
+export const HextropBle = requireOptionalNativeModule<NativeBle>('HextropBle');

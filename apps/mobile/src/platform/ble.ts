@@ -1,6 +1,6 @@
 import { PermissionsAndroid, Platform } from 'react-native';
-import { Link, Transport, TransportHandlers, fromBase64, toBase64 } from '@siatka/core';
-import { SiatkaBle, type BleState } from '../../modules/siatka-ble';
+import { Link, Transport, TransportHandlers, fromBase64, toBase64 } from '@hextrop/core';
+import { HextropBle, type BleState } from '../../modules/hextrop-ble';
 
 export type { BleState };
 
@@ -26,14 +26,14 @@ export class BleTransport implements Transport {
 
   static get available(): boolean {
     try {
-      return !!SiatkaBle && SiatkaBle.isSupported();
+      return !!HextropBle && HextropBle.isSupported();
     } catch {
       return false;
     }
   }
 
   start(h: TransportHandlers): void {
-    const ble = SiatkaBle;
+    const ble = HextropBle;
     if (!ble) return;
     this.h = h;
     this.subs = [
@@ -74,7 +74,7 @@ export class BleTransport implements Transport {
     for (const s of this.subs) s.remove();
     this.subs = [];
     for (const id of [...this.links.keys()]) this.links.delete(id);
-    void SiatkaBle?.stop();
+    void HextropBle?.stop();
   }
 
   private down(peerId: string) {

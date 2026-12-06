@@ -36,18 +36,18 @@ export function createRoom(input: { name: string; originLat: number; originLng: 
 
 export function deriveKeys(room: Pick<Room, 'rid' | 'secret'>): RoomKeys {
   return {
-    macKey: hmac256(room.secret, utf8('siatka/v1/mac')),
-    token: hmac256(room.secret, concat(utf8('siatka/v1/access'), room.rid)).subarray(0, 16),
+    macKey: hmac256(room.secret, utf8('hextrop/v1/mac')),
+    token: hmac256(room.secret, concat(utf8('hextrop/v1/access'), room.rid)).subarray(0, 16),
   };
 }
 
 /**
- * BLE GATT service UUID of a room: HMAC(secret, "siatka/v1/ble")[0..16) as an RFC 4122 v4-shaped UUID.
+ * BLE GATT service UUID of a room: HMAC(secret, "hextrop/v1/ble")[0..16) as an RFC 4122 v4-shaped UUID.
  * Phones advertise and scan for exactly this UUID, so they only find (and connect to) phones of the same
  * room, and outsiders cannot link the advertisement to a room id. Lowercase, 8-4-4-4-12.
  */
 export function bleServiceUuid(room: Pick<Room, 'secret'>): string {
-  const b = hmac256(room.secret, utf8('siatka/v1/ble')).slice(0, 16);
+  const b = hmac256(room.secret, utf8('hextrop/v1/ble')).slice(0, 16);
   b[6] = (b[6] & 0x0f) | 0x40;
   b[8] = (b[8] & 0x3f) | 0x80;
   const h = toHex(b);
@@ -63,7 +63,7 @@ export function encodeInvite(r: Room): string {
 
 export function decodeInvite(s: string): Room {
   const t = s.trim();
-  if (!t.startsWith(INVITE_PREFIX)) throw new DecodeError('not a Siatka invite');
+  if (!t.startsWith(INVITE_PREFIX)) throw new DecodeError('not a Hextrop invite');
   const r = new Reader(fromBase64Url(t.slice(INVITE_PREFIX.length)));
   const ver = r.u8();
   if (ver !== 1) throw new DecodeError('unsupported invite version');

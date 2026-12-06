@@ -1,4 +1,4 @@
-package expo.modules.siatkable
+package expo.modules.hextropble
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -34,7 +34,7 @@ import android.os.SystemClock
 import android.util.Log
 import java.util.UUID
 
-private const val TAG = "SiatkaBle"
+private const val TAG = "HextropBle"
 private const val MAX_LINKS = 7
 private const val SETUP_TIMEOUT_MS = 20_000L
 private const val COOLDOWN_MS = 15_000L
@@ -50,7 +50,7 @@ private const val YIELD_MS = 8_000L
  */
 @SuppressLint("MissingPermission") // checked in start(); a revoked permission surfaces as SecurityException
 internal class BleMesh(private val ctx: Context, private val emit: (String, Map<String, Any?>) -> Unit) {
-  private val thread = HandlerThread("siatka-ble").apply { start() }
+  private val thread = HandlerThread("hextrop-ble").apply { start() }
   private val h = Handler(thread.looper)
   private val manager = ctx.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager?
   private val adapter: BluetoothAdapter? get() = manager?.adapter
@@ -413,7 +413,7 @@ internal class BleMesh(private val ctx: Context, private val emit: (String, Map<
       val rx = svc?.getCharacteristic(Gatt.RX)
       val tx = svc?.getCharacteristic(Gatt.TX)
       val cccd = tx?.getDescriptor(Gatt.CCCD)
-      if (status != BluetoothGatt.GATT_SUCCESS || rx == null || tx == null || cccd == null) return@post drop(l, "no siatka service")
+      if (status != BluetoothGatt.GATT_SUCCESS || rx == null || tx == null || cccd == null) return@post drop(l, "no hextrop service")
       l.rx = rx
       gatt.setCharacteristicNotification(tx, true)
       val ok = if (Build.VERSION.SDK_INT >= 33) {

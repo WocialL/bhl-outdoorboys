@@ -1,4 +1,4 @@
-# Siatka Sync Protocol v1
+# Hextrop Sync Protocol v1
 
 Status: normative for iteration 1. Keywords MUST/SHOULD/MAY are used in the RFC 2119 sense.
 Reference implementations: `packages/core` (TypeScript, everything) and `server/internal/proto` (Go, the relay subset: invite, keys, op/presence/frame codec and tags; it does not interpret cells). Shared test vectors: `docs/protocol-vectors.json` (both suites run the parts they implement; a Swift/Kotlin port of the phone side MUST pass all of them).
@@ -49,8 +49,8 @@ invite  = "S1." base64url_nopad( ver u8 = 1 | rid bytes[8] | secret bytes[16]
 - `rid` and `secret` are random, created by the room creator (works offline).
 - `res` MUST be 11 in v1. `ringK` = radius of the search area in display cells. Name ≤ 40 bytes.
 - Derived keys (HMAC-SHA256):
-  - `macKey = HMAC(secret, "siatka/v1/mac")` (32 bytes)
-  - `token = HMAC(secret, "siatka/v1/access" ‖ rid)[0:16]` (access token for the server, hex on HTTP)
+  - `macKey = HMAC(secret, "hextrop/v1/mac")` (32 bytes)
+  - `token = HMAC(secret, "hextrop/v1/access" ‖ rid)[0:16]` (access token for the server, hex on HTTP)
 
 ## 4. Op
 
@@ -148,7 +148,7 @@ Phones of one room sync directly when they are within Bluetooth range. Every pho
 **Service.** One primary service per room:
 
 ```
-serviceUuid = HMAC-SHA256(secret, "siatka/v1/ble")[0..16), then byte 6 = (b & 0x0f) | 0x40, byte 8 = (b & 0x3f) | 0x80
+serviceUuid = HMAC-SHA256(secret, "hextrop/v1/ble")[0..16), then byte 6 = (b & 0x0f) | 0x40, byte 8 = (b & 0x3f) | 0x80
 ```
 
 formatted as a lowercase 8-4-4-4-12 UUID. Phones scan for exactly this UUID, so they only find phones of the same room, and the advertisement does not reveal `rid`. Two fixed characteristics:

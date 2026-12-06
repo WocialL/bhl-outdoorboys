@@ -6,8 +6,8 @@ import (
 	"errors"
 	"sync"
 
-	"siatka/server/internal/proto"
-	"siatka/server/internal/store"
+	"hextrop/server/internal/proto"
+	"hextrop/server/internal/store"
 )
 
 type Limits struct {

@@ -1,7 +1,7 @@
 import ExpoModulesCore
 
 /// JS API of the BLE mesh; see BleMesh.swift. Mirrors the Android module exactly.
-public class SiatkaBleModule: Module {
+public class HextropBleModule: Module {
   private var mesh: BleMesh?
 
   private func getMesh() -> BleMesh {
@@ -12,7 +12,7 @@ public class SiatkaBleModule: Module {
   }
 
   public func definition() -> ModuleDefinition {
-    Name("SiatkaBle")
+    Name("HextropBle")
 
     Events("peerConnected", "peerDisconnected", "message", "state")
 

@@ -1,4 +1,4 @@
-// Package proto implements Siatka sync protocol v1 (docs/PROTOCOL.md).
+// Package proto implements Hextrop sync protocol v1 (docs/PROTOCOL.md).
 //
 // The wire format is a compact binary layout (LEB128 varints, fixed-size ids, HMAC tags over the exact
 // bytes), byte-for-byte compatible with packages/core; docs/protocol-vectors.json is the referee.

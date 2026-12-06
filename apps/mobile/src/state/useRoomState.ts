@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as h3 from 'h3-js';
 import * as Network from 'expo-network';
-import { RoomSession, WsTransport, bleServiceUuid, wsUrl, type AlertRecord, type Transport, toHex } from '@siatka/core';
+import { RoomSession, WsTransport, bleServiceUuid, wsUrl, type AlertRecord, type Transport, toHex } from '@hextrop/core';
 import { BleTransport, type BleState } from '../platform/ble';
 import { SqliteOpStore } from '../platform/db';
 import { useBattery } from '../platform/battery';

@@ -32,7 +32,7 @@ export default function JoinScreen({ onJoined, onScan, onCreate }: Props) {
   return (
     <View style={styles.root}>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <BaseMap center={{ lat: 52.2297, lng: 21.0122 }} zoom={14} interactive={false} />
+        <BaseMap center={{ lat: 52.2297, lng: 21.0122 }} zoom={14} interactive={false} startAtMyLocation />
       </View>
 
       <View style={[styles.top, { top: insets.top + 8 }]}>

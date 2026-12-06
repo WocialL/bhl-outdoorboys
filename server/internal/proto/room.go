@@ -40,8 +40,8 @@ func hmacSHA256(key []byte, parts ...[]byte) []byte {
 }
 
 func DeriveKeys(rid [8]byte, secret [16]byte) (k Keys) {
-	copy(k.Mac[:], hmacSHA256(secret[:], []byte("siatka/v1/mac")))
-	copy(k.Token[:], hmacSHA256(secret[:], []byte("siatka/v1/access"), rid[:]))
+	copy(k.Mac[:], hmacSHA256(secret[:], []byte("hextrop/v1/mac")))
+	copy(k.Token[:], hmacSHA256(secret[:], []byte("hextrop/v1/access"), rid[:]))
 	return k
 }
 

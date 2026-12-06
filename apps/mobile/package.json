@@ -1,5 +1,5 @@
 {
-  "name": "@siatka/mobile",
+  "name": "@hextrop/mobile",
   "version": "0.1.0",
   "private": true,
   "main": "index.ts",
@@ -14,7 +14,7 @@
     "@gorhom/bottom-sheet": "^5.2.14",
     "@maplibre/maplibre-react-native": "^11.5.2",
     "@noble/hashes": "^1.8.0",
-    "@siatka/core": "file:../../packages/core",
+    "@hextrop/core": "file:../../packages/core",
     "expo": "~58.1.1",
     "expo-battery": "~58.0.4",
     "expo-build-properties": "~58.0.12",
