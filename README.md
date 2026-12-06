@@ -410,21 +410,27 @@ Oczekiwana odpowiedź: `ok`. W Windows PowerShell można użyć również `curl.
 
 ## 7. Testy
 
-Testy automatyczne sprawdzają logikę projektu, protokół wymiany danych oraz zgodność implementacji po stronie aplikacji i serwera.
+Testy jednostkowe core i aplikacji mobilnej uruchamia Vitest. Testy core obejmują też przypadki property-based i wektory protokołu. Testy E2E oraz testy serwera Go uruchamia się osobno.
 
 | Polecenie | Co sprawdza? | Gdzie uruchomić? |
 | --- | --- | --- |
-| `npm test` | Testy jednostkowe, testy właściwości (property-based) i zgodność wektorów protokołu | Główny katalog |
+| `npm test` | Wszystkie testy jednostkowe core i aplikacji mobilnej, testy property-based oraz wektory protokołu | Główny katalog |
+| `npm run test:mobile` | Tylko testy jednostkowe aplikacji mobilnej | Główny katalog |
+| `npm run test:coverage` | Wszystkie testy core i aplikacji mobilnej oraz raport HTML z procentem pokrycia funkcji | Główny katalog; raport: `packages/core/coverage/index.html` |
 | `npm run test:e2e` | Uruchamia serwer Go, symuluje urządzenia przechodzące między trybami offline i online oraz sprawdza zbieżność danych | Główny katalog; wymagany Go |
-| `npm run typecheck` | Kontrola zgodności typów | Główny katalog |
+| `npm run typecheck` | Kontrola typów pakietu core | Główny katalog |
+| `npm run typecheck --prefix apps/mobile` | Kontrola typów aplikacji mobilnej | Główny katalog; wymagane zależności aplikacji |
 | `go test ./...` | Testy serwera, w tym zgodność z tymi samymi wektorami protokołu | `server` |
 
 Uruchomienie z głównego katalogu:
 
 ```sh
 npm test
+npm run test:mobile
+npm run test:coverage
 npm run test:e2e
 npm run typecheck
+npm run typecheck --prefix apps/mobile
 cd server
 go test ./...
 ```
