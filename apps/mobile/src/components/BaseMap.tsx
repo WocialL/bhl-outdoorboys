@@ -73,8 +73,20 @@ export default function BaseMap({ center, zoom, startAtMyLocation, interactive =
     else sub.remove();
   };
 
-  const flyTo = (p: LatLng, z = LOCATE_ZOOM) =>
+  // Camera moves sent before the native map has finished loading are dropped, and the cached OS position often
+  // arrives that early (e.g. on the home screen once location is already allowed). Hold the latest one until then.
+  const loaded = useRef(false);
+  const pending = useRef<{ p: LatLng; z: number } | null>(null);
+  const flyTo = (p: LatLng, z = LOCATE_ZOOM) => {
+    if (!loaded.current) return void (pending.current = { p, z });
     camera.current?.easeTo({ center: [p.lng, p.lat], zoom: z, padding: { top: 0, left: 0, right: 0, bottom: bottomInset }, duration: 500 });
+  };
+  const onMapLoaded = () => {
+    loaded.current = true;
+    const t = pending.current;
+    pending.current = null;
+    if (t) flyTo(t.p, t.z);
+  };
   useImperativeHandle(ref, () => ({ flyTo }));
 
   // Any cached OS position first (instant, even if old), then one fresh fix; move again only if it differs noticeably.
@@ -141,6 +153,7 @@ export default function BaseMap({ center, zoom, startAtMyLocation, interactive =
         touchPitch={false}
         attributionPosition={{ bottom: 8, left: 8 }}
         {...lock}
+        onDidFinishLoadingMap={onMapLoaded}
         onPress={
           onPress
             ? (e) => {

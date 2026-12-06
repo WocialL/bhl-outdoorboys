@@ -15,6 +15,7 @@ export default function JoinScreen({ onJoined, onScan, onCreate }: Props) {
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sheetH, setSheetH] = useState(0);
   const ready = code.length === 6;
 
   const join = async () => {
@@ -32,7 +33,7 @@ export default function JoinScreen({ onJoined, onScan, onCreate }: Props) {
   return (
     <View style={styles.root}>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <BaseMap center={{ lat: 52.2297, lng: 21.0122 }} zoom={14} interactive={false} startAtMyLocation />
+        <BaseMap center={{ lat: 52.2297, lng: 21.0122 }} zoom={14} interactive={false} startAtMyLocation bottomInset={sheetH} />
       </View>
 
       <View style={[styles.top, { top: insets.top + 8 }]}>
@@ -40,7 +41,7 @@ export default function JoinScreen({ onJoined, onScan, onCreate }: Props) {
       </View>
 
       <KeyboardAvoidingView style={styles.kav} behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} onLayout={(e) => setSheetH(e.nativeEvent.layout.height)}>
           <View style={styles.handle} />
           <View>
             <Text style={typo.h1}>Dołącz do akcji</Text>

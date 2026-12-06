@@ -7,7 +7,8 @@ export const DEFAULT_RES = 11; // cell edge about 25 m
 export const DEFAULT_RING_K = 12; // area radius in cells (about 500 m)
 
 // Server is optional infrastructure: every function here works (or degrades) without it.
-export const SERVER_URL = process.env.EXPO_PUBLIC_HEXTROP_URL ?? 'http://localhost:8080';
+// Trailing slashes are dropped so paths join as base + '/v1/...'.
+export const SERVER_URL = (process.env.EXPO_PUBLIC_HEXTROP_URL || 'http://92.5.55.42:3100').replace(/\/+$/, '');
 
 export const pkgFromRoom = (room: Room, code: string | null): RoomPackage => ({
   invite: encodeInvite(room),
