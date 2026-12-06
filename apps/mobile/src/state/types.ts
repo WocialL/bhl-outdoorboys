@@ -19,6 +19,10 @@ export type SyncInfo = {
   online: boolean;
   pending: number;
   lastSyncAt: number | null;
+  /** Phones of this room connected directly over Bluetooth (sync works between them without internet). */
+  peers: number;
+  /** null: this build has no Bluetooth transport. */
+  ble: 'on' | 'off' | 'idle' | 'unauthorized' | 'unsupported' | null;
 };
 
 export type GpsStatus = 'starting' | 'tracking' | 'foreground-only' | 'denied';

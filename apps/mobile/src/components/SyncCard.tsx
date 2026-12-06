@@ -9,10 +9,26 @@ export default function SyncCard({ sync }: { sync: SyncInfo }) {
   return (
     <View style={styles.card}>
       <Line label="Połączenie z serwerem" value={sync.online ? 'jest' : 'brak (dane zapisane na telefonie)'} />
+      {sync.ble !== null && <Line label="Telefony obok (Bluetooth)" value={bleText(sync)} />}
       <Line label="Ostatnia wymiana" value={sync.lastSyncAt ? ago(sync.lastSyncAt) : 'jeszcze brak'} />
       <Line label="Czeka na wysłanie" value={`${sync.pending} zmian`} />
     </View>
   );
+}
+
+function bleText(s: SyncInfo): string {
+  switch (s.ble) {
+    case 'on':
+      return s.peers > 0 ? `${s.peers} połączone` : 'szukam…';
+    case 'off':
+      return 'Bluetooth wyłączony';
+    case 'unauthorized':
+      return 'brak zgody na Bluetooth';
+    case 'unsupported':
+      return 'niedostępny';
+    default:
+      return 'uruchamiam…';
+  }
 }
 
 function Line({ label, value }: { label: string; value: string }) {

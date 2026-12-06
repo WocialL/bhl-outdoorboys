@@ -1,8 +1,8 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import type { Fix } from '@siatka/core';
+import type { Fix } from '@hextrop/core';
 
-const TASK = 'siatka-gps-track';
+const TASK = 'hextrop-gps-track';
 let sink: ((fix: Fix) => void) | null = null;
 let fgSub: Location.LocationSubscription | null = null;
 
@@ -29,7 +29,7 @@ export async function startGps(onFix: (fix: Fix) => void): Promise<GpsState> {
       pausesUpdatesAutomatically: false,
       showsBackgroundLocationIndicator: true,
       activityType: Location.ActivityType.Fitness,
-      foregroundService: { notificationTitle: 'Siatka', notificationBody: 'Zapisywanie pokrycia terenu' },
+      foregroundService: { notificationTitle: 'Hextrop', notificationBody: 'Zapisywanie pokrycia terenu' },
     });
     return 'tracking';
   }

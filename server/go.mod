@@ -1,4 +1,4 @@
-module siatka/server
+module hextrop/server
 
 go 1.26.0
 

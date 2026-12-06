@@ -1,10 +1,10 @@
 // Windows only: Android's CMake/ninja fail on paths over 260 characters (MAX_PATH). The app module's
-// C++ codegen nests deep paths under android/app/.cxx, so when SIATKA_CXX_DIR is set (scripts/android.mjs
+// C++ codegen nests deep paths under android/app/.cxx, so when HEXTROP_CXX_DIR is set (scripts/android.mjs
 // does it on Windows) the staging directory moves to that short folder. No effect on macOS/Linux/EAS.
 const { withAppBuildGradle } = require('expo/config-plugins');
 
 module.exports = function withShortCxxDir(config) {
-  const dir = process.env.SIATKA_CXX_DIR;
+  const dir = process.env.HEXTROP_CXX_DIR;
   if (!dir) return config;
   return withAppBuildGradle(config, (cfg) => {
     if (!cfg.modResults.contents.includes('buildStagingDirectory')) {

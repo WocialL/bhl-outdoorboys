@@ -7,13 +7,13 @@ services:
     ports:
       - "8080:8080"
     environment:
-      SIATKA_ADDR: ":8080"
-      SIATKA_DB: /data/siatka.db
-      SIATKA_ROOM_TTL_DAYS: "14"
+      HEXTROP_ADDR: ":8080"
+      HEXTROP_DB: /data/hextrop.db
+      HEXTROP_ROOM_TTL_DAYS: "14"
       # Set to "1" only behind a trusted reverse proxy that sets X-Forwarded-For (needed for per-IP rate limits).
-      SIATKA_TRUST_PROXY: "0"
+      HEXTROP_TRUST_PROXY: "0"
     volumes:
-      - siatka-data:/data
+      - hextrop-data:/data
     restart: unless-stopped
 volumes:
-  siatka-data:
+  hextrop-data:

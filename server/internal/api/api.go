@@ -1,4 +1,4 @@
-// Package api exposes the HTTP and WebSocket binding of the Siatka protocol (docs/PROTOCOL.md section 9).
+// Package api exposes the HTTP and WebSocket binding of the Hextrop protocol (docs/PROTOCOL.md section 9).
 package api
 
 import (
@@ -17,9 +17,9 @@ import (
 
 	"github.com/coder/websocket"
 
-	"siatka/server/internal/hub"
-	"siatka/server/internal/proto"
-	"siatka/server/internal/store"
+	"hextrop/server/internal/hub"
+	"hextrop/server/internal/proto"
+	"hextrop/server/internal/store"
 )
 
 type Config struct {

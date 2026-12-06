@@ -100,7 +100,7 @@ export default function RoomScreen({ pkg, onLeave }: { pkg: RoomPackage; onLeave
       />
 
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <StatusPill online={room.sync.online} pending={room.sync.pending} />
+        <StatusPill online={room.sync.online} pending={room.sync.pending} peers={room.sync.peers} />
         <View style={styles.sos}>
           <SosButton onTrigger={sos} />
           <Text style={styles.hint}>Przytrzymaj 2 s</Text>

@@ -7,7 +7,7 @@ import (
 	"errors"
 	"time"
 
-	"siatka/server/internal/proto"
+	"hextrop/server/internal/proto"
 
 	_ "modernc.org/sqlite"
 )

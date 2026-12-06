@@ -2,11 +2,12 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, radius } from '../theme';
 
-export default function StatusPill({ online, pending }: { online: boolean; pending: number }) {
-  const text = (online ? 'Online' : 'Offline') + (pending > 0 ? `, ${pending} do wysłania` : '');
+export default function StatusPill({ online, pending, peers = 0 }: { online: boolean; pending: number; peers?: number }) {
+  const near = peers > 0 ? `, ${peers} obok` : '';
+  const text = (online ? 'Online' : 'Offline') + near + (pending > 0 ? `, ${pending} do wysłania` : '');
   return (
     <View style={styles.pill} accessibilityLabel={text}>
-      <View style={[styles.dot, { backgroundColor: online ? colors.primary : colors.warn }]} />
+      <View style={[styles.dot, { backgroundColor: online || peers > 0 ? colors.primary : colors.warn }]} />
       <Text style={styles.text}>{text}</Text>
     </View>
   );

@@ -34,7 +34,7 @@ id: short_int;
 }
 
 Może warto by też zrobić manualnie kolorowanie obszaru, no bo na przykład jeżeli ktoś odwiedzi parter 10-piętrowego bloku, no to będzie pokazywało że niby wszystko odwiedzł
-. Poszukiwania zaginionego w lesie lub górach: „Siatka”
+. Poszukiwania zaginionego w lesie lub górach: „Hextrop”
 Sytuacja: setki wolontariuszy przeczesują teren bez zasięgu. Ten sam sektor przeszukuje się trzy razy, a inny ani razu.
 Każdy telefon nagrywa ślad GPS offline i zamienia go na pokryte komórki siatki (heksagony H3 po ok. 25 m).
 Minimalny transfer: zamiast śladów przesyłane są tylko identyfikatory komórek jako bitmapa skompresowana Roaring Bitmap. Godzina marszu zajmuje kilkaset bajtów.

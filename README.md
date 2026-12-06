@@ -1,15 +1,15 @@
-# Siatka
+# Hextrop
 
-Offline-first coordination of a search for a missing person: every phone records where its owner walked as H3 cells, phones share only those cells and alerts, everyone sees the same coverage map. iOS and Android app only, no dashboard. The server is an optional relay between phones that have internet.
+Offline-first coordination of a search for a missing person: every phone records where its owner walked as H3 cells, phones share only those cells and alerts, everyone sees the same coverage map. iOS and Android app only, no dashboard. Phones near each other sync directly over **Bluetooth**, with no internet at all; the server is an optional relay between phones that have internet.
 
 | Folder | What |
 |---|---|
-| `apps/mobile` | The app (Expo SDK 58 / React Native, dev build, map: MapLibre + OpenFreeMap) |
+| `apps/mobile` | The app (Expo SDK 58 / React Native, dev build, map: MapLibre + OpenFreeMap); `modules/hextrop-ble` is the native Bluetooth module (Kotlin + Swift) |
 | `packages/core` | Protocol, merge, GPS → cells, sync engine (TypeScript, used by the app); `test/` has unit, property and E2E tests |
 | `server` | Go relay: checks op signatures, stores ops in SQLite, pushes them to connected phones |
 | `docs` | [PROTOCOL.md](docs/PROTOCOL.md) (normative), [protocol-vectors.json](docs/protocol-vectors.json) (byte-exact examples both TS and Go tests must match), [ARCHITECTURE.md](docs/ARCHITECTURE.md), [AUDIT.md](docs/AUDIT.md) |
 
-**Expo Go does not work.** The app uses native modules that Expo Go does not contain (MapLibre, background location). You always build the app yourself (a "dev build"), as below.
+**Expo Go does not work.** The app uses native modules that Expo Go does not contain (MapLibre, background location, Bluetooth). You always build the app yourself (a "dev build"), as below.
 
 ---
 
@@ -20,7 +20,7 @@ Offline-first coordination of a search for a missing person: every phone records
 | Tool | Version | Needed for |
 |---|---|---|
 | [Git](https://git-scm.com) | any | cloning |
-| [Node.js](https://nodejs.org) | 22 LTS or newer (tested on 26) | app, core, tests |
+| [Node.js](https://nodejs.org) | 22 LTS or newer | app, core, tests |
 | [Go](https://go.dev/dl/) | 1.26 or newer | server and Go tests (optional if you use Docker) |
 | [Docker](https://www.docker.com/products/docker-desktop/) | any | optional: run the server without installing Go |
 
@@ -55,14 +55,14 @@ Offline-first coordination of a search for a missing person: every phone records
    ```
 4. Check: `adb version` and `java -version` both print a version.
 5. A device:
-   - **Phone:** Settings → About phone → tap *Build number* 7× → Developer options → enable **USB debugging**. **Xiaomi/Redmi/POCO:** also enable **Install via USB** (needs a Mi account) or the install fails with `INSTALL_FAILED_USER_RESTRICTED`. Connect by USB, accept the prompt, `adb devices` must list it as `device`.
-   - **Emulator:** Android Studio → Device Manager → create and start a device (any recent Pixel image).
+   - **Phone:** Settings → About phone → tap *Build number* 7× → Developer options → enable **USB debugging**. Connect by USB, accept the prompt, `adb devices` must list it as `device`.
+   - **Emulator:** Android Studio → Device Manager → create and start a device (any recent system image).
 
 ### iOS build (macOS only)
 
 1. **Xcode** from the App Store (newest), open it once and accept the license, then `xcode-select --install`.
 2. **CocoaPods:** `brew install cocoapods` (or `sudo gem install cocoapods`).
-3. Simulator: comes with Xcode. A real iPhone: plug in, trust the Mac, enable **Developer Mode** on the phone (Settings → Privacy & Security), and pick your Apple ID team in Xcode the first time (`apps/mobile/ios/Siatka.xcworkspace` → Signing & Capabilities).
+3. Simulator: comes with Xcode. A real iPhone: plug in, trust the Mac, enable **Developer Mode** on the phone (Settings → Privacy & Security), and pick your Apple ID team in Xcode the first time (`apps/mobile/ios/Hextrop.xcworkspace` → Signing & Capabilities).
 
 There is no way to build the iOS app on Windows or Linux locally. Use a Mac, or Expo's cloud build (`npx eas-cli build -p ios`, needs an Expo account and an Apple developer account).
 
@@ -93,18 +93,18 @@ npm run android -- --device <id>             # several: id from `adb devices`
 
 This builds the native app, installs it, starts it and starts Metro (the JS server). Code changes reload live. The first build takes 5–15 minutes, later ones about 1–2 minutes; if only JS changed, just keep Metro running.
 
-**Windows note:** React Native's C++ build breaks on paths longer than 260 characters, which happens in any normal folder like `C:\Users\<name>\Documents\...`. `npm run android` handles it by building the native part in a copy at `C:\s` (change with `SIATKA_BUILD_DIR`). JavaScript is still served from your repo folder. Nothing to do manually.
+**Windows note:** React Native's C++ build breaks on paths longer than 260 characters, which happens in any normal folder like `C:\Users\<name>\Documents\...`. `npm run android` handles it by building the native part in a copy at `C:\s` (change with `HEXTROP_BUILD_DIR`). JavaScript is still served from your repo folder. Nothing to do manually.
 
 ### Android: standalone APK (runs without the PC, to give to the team)
 
 ```sh
 # PowerShell
-$env:EXPO_PUBLIC_SIATKA_URL = "http://<server-ip>:8080"
+$env:EXPO_PUBLIC_HEXTROP_URL = "http://<server-ip>:8080"
 npm run android -- --variant release
 ```
 ```sh
 # macOS/Linux
-EXPO_PUBLIC_SIATKA_URL=http://<server-ip>:8080 npm run android -- --variant release
+EXPO_PUBLIC_HEXTROP_URL=http://<server-ip>:8080 npm run android -- --variant release
 ```
 
 The APK lands in `android/app/build/outputs/apk/release/app-release.apk` (on Windows: `C:\s\m\android\app\build\outputs\apk\release\app-release.apk`). Send the file to others; they install it by tapping it (allow "install unknown apps"). Release builds are arm64 only, which covers all phones from about the last 7 years. It is signed with the debug key: fine for testing, not for the Play Store.
@@ -117,11 +117,17 @@ npx expo run:ios --device                    # a connected iPhone (pick from the
 npx expo run:ios --configuration Release     # standalone, no Metro needed
 ```
 
+### Sync without internet (Bluetooth)
+
+Phones in the same room find each other over Bluetooth LE and exchange everything directly; each phone also passes on what it received, so data hops across the team, and a phone that has internet carries its neighbours' data to the server. Nothing to configure: open the same room on both phones and allow **Nearby devices** (Android) / **Bluetooth** (iOS) when asked. The status pill then shows e.g. "Offline, 1 obok" (1 nearby). Range is roughly 10–30 m indoors, more outdoors. The app must be open (foreground) on both phones. Needs real phones: emulators and the iOS simulator have no Bluetooth.
+
+To test: two phones, airplane mode on, Bluetooth back on, same room (scan the QR), add a pin on one and see it on the other. Logs on Android: `adb logcat -s HextropBle`.
+
 ### Which server the app talks to
 
 The app works fully **offline** with no server at all. To sync between phones, it needs the server address, baked in at build/bundle time:
 
-| Situation | `EXPO_PUBLIC_SIATKA_URL` |
+| Situation | `EXPO_PUBLIC_HEXTROP_URL` |
 |---|---|
 | Phone on USB, server on this PC | `http://localhost:8080` and run `adb reverse tcp:8080 tcp:8080` |
 | Phone on the same Wi-Fi | `http://<PC's LAN IP>:8080` (Windows: `ipconfig`, macOS: `ipconfig getifaddr en0`); allow port 8080 in the firewall |
@@ -129,7 +135,9 @@ The app works fully **offline** with no server at all. To sync between phones, i
 | iOS simulator, server on this Mac | `http://localhost:8080` |
 | Public server | `https://your-domain` |
 
-Set it before `npm run android` / `npx expo run:ios` / `npx expo start` (PowerShell: `$env:EXPO_PUBLIC_SIATKA_URL = "..."`).
+Set it before `npm run android` / `npx expo run:ios` / `npx expo start` (PowerShell: `$env:EXPO_PUBLIC_HEXTROP_URL = "..."`).
+
+Plain `http://` works on both platforms, also to a bare IP: Android allows cleartext traffic (`usesCleartextTraffic`) and iOS has `NSAllowsArbitraryLoads` in `app.json`. With a domain and HTTPS later, the iOS exception can be removed.
 
 ---
 
@@ -141,18 +149,18 @@ docker compose up --build                    # repo root; :8080, data in a Docke
 or with Go:
 ```sh
 cd server
-go run ./cmd/siatka-server                   # :8080, database in server/data/siatka.db
+go run ./cmd/hextrop-server                   # :8080, database in server/data/hextrop.db
 ```
 
 Check: `curl http://localhost:8080/healthz` → `ok`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SIATKA_ADDR` | `:8080` | listen address |
-| `SIATKA_DB` | `data/siatka.db` | SQLite file |
-| `SIATKA_ROOM_TTL_DAYS` | `14` | delete rooms idle this long |
-| `SIATKA_JOIN_PER_MIN` | `10` | join attempts per IP per minute |
-| `SIATKA_TRUST_PROXY` | off | `1` only behind a reverse proxy that sets `X-Forwarded-For` |
+| `HEXTROP_ADDR` | `:8080` | listen address |
+| `HEXTROP_DB` | `data/hextrop.db` | SQLite file |
+| `HEXTROP_ROOM_TTL_DAYS` | `14` | delete rooms idle this long |
+| `HEXTROP_JOIN_PER_MIN` | `10` | join attempts per IP per minute |
+| `HEXTROP_TRUST_PROXY` | off | `1` only behind a reverse proxy that sets `X-Forwarded-For` |
 
 ---
 
@@ -173,10 +181,11 @@ cd server && go test ./...  # Go tests incl. the same vectors
 |---|---|
 | `No Android connected device found` | `adb devices` shows nothing: enable USB debugging, accept the prompt on the phone, or start an emulator |
 | `'adb' / 'java' is not recognized`, `gradlew` exit 9009 | environment variables from section 1 missing, open a new terminal |
-| `INSTALL_FAILED_USER_RESTRICTED` | Xiaomi: Developer options → **Install via USB** |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | an APK signed with a different key is installed: `adb uninstall pl.siatka.app` |
+| `INSTALL_FAILED_USER_RESTRICTED` | Developer options → enable **Install via USB** (some phones have this extra switch) |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | an APK signed with a different key is installed: `adb uninstall pl.hextrop.app` |
 | `Filename longer than 260 characters` / `ninja: error` on Windows | use `npm run android` (not `npx expo run:android`), it builds in `C:\s` |
 | White screen / `Unable to load script` in a dev build | Metro is not running or unreachable: `npm start` in `apps/mobile`, and for USB `adb reverse tcp:8081 tcp:8081` |
-| App shows "offline" though the server runs | wrong `EXPO_PUBLIC_SIATKA_URL` for your setup (table in section 3); it is baked in, so rebuild or restart Metro with `--clear` after changing it |
+| App shows "offline" though the server runs | wrong `EXPO_PUBLIC_HEXTROP_URL` for your setup (table in section 3); it is baked in, so rebuild or restart Metro with `--clear` after changing it |
 | Map is blank | the base map needs internet the first time an area is viewed (it is cached afterwards); hexes and your trail always show |
+| Phones do not see each other over Bluetooth | Both need the room open on screen and Bluetooth on. Android: Settings → Apps → Hextrop → Permissions → **Nearby devices** → Allow, then restart the app. `adb logcat -s HextropBle` shows `peer <id> on …` when connected |
 | Emulator shows California | set the emulator's location: emulator `…` → Location |

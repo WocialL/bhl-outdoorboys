@@ -69,7 +69,7 @@ function build() {
   const state = [{ name: 'all-ops', ops: allOps.map((o) => toHex(o.raw)), expected: r.canonical() }];
 
   return {
-    description: 'Siatka protocol v1 conformance vectors. Regenerate: npm run vectors -w @siatka/core. Consumers: packages/core (vitest), server/internal/proto (go test).',
+    description: 'Hextrop protocol v1 conformance vectors. Regenerate: npm run vectors -w @hextrop/core. Consumers: packages/core (vitest), server/internal/proto (go test).',
     room: {
       rid: toHex(room.rid), secret: toHex(room.secret), invite: encodeInvite(room), macKey: toHex(keys.macKey), token: toHex(keys.token),
       name: room.name, originLatE7: Math.round(room.originLat * 1e7), originLngE7: Math.round(room.originLng * 1e7),

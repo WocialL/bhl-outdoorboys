@@ -1,4 +1,4 @@
-import { ApiError, Room, createRoom, decodeInvite, encodeInvite, joinByCode as apiJoin, registerRoom } from '@siatka/core';
+import { ApiError, Room, createRoom, decodeInvite, encodeInvite, joinByCode as apiJoin, registerRoom } from '@hextrop/core';
 import { getApp, setApp } from '../platform/db';
 import { randomBytes } from '../platform/rng';
 import type { RoomPackage } from './types';
@@ -7,7 +7,7 @@ export const DEFAULT_RES = 11; // cell edge about 25 m
 export const DEFAULT_RING_K = 12; // area radius in cells (about 500 m)
 
 // Server is optional infrastructure: every function here works (or degrades) without it.
-export const SERVER_URL = process.env.EXPO_PUBLIC_SIATKA_URL ?? 'http://localhost:8080';
+export const SERVER_URL = process.env.EXPO_PUBLIC_HEXTROP_URL ?? 'http://localhost:8080';
 
 export const pkgFromRoom = (room: Room, code: string | null): RoomPackage => ({
   invite: encodeInvite(room),
@@ -20,7 +20,7 @@ export const pkgFromRoom = (room: Room, code: string | null): RoomPackage => ({
 
 export const roomFromPkg = (p: RoomPackage): Room => decodeInvite(p.invite);
 
-/** QR payload -> package. Null for anything that is not a Siatka invite. */
+/** QR payload -> package. Null for anything that is not a Hextrop invite. */
 export function parsePackage(data: string): RoomPackage | null {
   try {
     return pkgFromRoom(decodeInvite(data), null);

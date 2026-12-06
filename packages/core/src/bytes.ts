@@ -68,6 +68,16 @@ export function fromBase64Url(s: string): Uint8Array {
   return Uint8Array.from(out);
 }
 
+/** Standard padded base64 (RFC 4648 section 4), as native bridges expect. */
+export function toBase64(b: Uint8Array): string {
+  const s = toBase64Url(b).replace(/-/g, '+').replace(/_/g, '/');
+  return s + '='.repeat((4 - (s.length % 4)) % 4);
+}
+
+export function fromBase64(s: string): Uint8Array {
+  return fromBase64Url(s.replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'));
+}
+
 const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { fatal: true });
 export const utf8 = (s: string): Uint8Array => enc.encode(s);

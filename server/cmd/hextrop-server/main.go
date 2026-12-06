@@ -11,9 +11,9 @@ import (
 	"syscall"
 	"time"
 
-	"siatka/server/internal/api"
-	"siatka/server/internal/hub"
-	"siatka/server/internal/store"
+	"hextrop/server/internal/api"
+	"hextrop/server/internal/hub"
+	"hextrop/server/internal/store"
 )
 
 func env(k, def string) string {
@@ -25,9 +25,9 @@ func env(k, def string) string {
 
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
-	addr := env("SIATKA_ADDR", ":8080")
-	dbPath := env("SIATKA_DB", "data/siatka.db")
-	ttlDays, _ := strconv.Atoi(env("SIATKA_ROOM_TTL_DAYS", "14"))
+	addr := env("HEXTROP_ADDR", ":8080")
+	dbPath := env("HEXTROP_DB", "data/hextrop.db")
+	ttlDays, _ := strconv.Atoi(env("HEXTROP_ROOM_TTL_DAYS", "14"))
 	if err := os.MkdirAll(filepath.Dir(dbPath), 0o755); err != nil {
 		log.Error("mkdir", "err", err)
 		os.Exit(1)
@@ -41,8 +41,8 @@ func main() {
 	h := hub.New(st, hub.DefaultLimits())
 	cfg := api.DefaultConfig()
 	cfg.Log = log
-	cfg.TrustProxy = env("SIATKA_TRUST_PROXY", "") == "1"
-	if v, err := strconv.ParseFloat(env("SIATKA_JOIN_PER_MIN", "10"), 64); err == nil {
+	cfg.TrustProxy = env("HEXTROP_TRUST_PROXY", "") == "1"
+	if v, err := strconv.ParseFloat(env("HEXTROP_JOIN_PER_MIN", "10"), 64); err == nil {
 		cfg.JoinPerMinute = v
 	}
 	srv := &http.Server{Addr: addr, Handler: api.New(h, cfg), ReadHeaderTimeout: 10 * time.Second}
@@ -69,7 +69,7 @@ func main() {
 		defer c()
 		_ = srv.Shutdown(sctx)
 	}()
-	log.Info("siatka-server listening", "addr", addr, "db", dbPath)
+	log.Info("hextrop-server listening", "addr", addr, "db", dbPath)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Error("serve", "err", err)
 		os.Exit(1)

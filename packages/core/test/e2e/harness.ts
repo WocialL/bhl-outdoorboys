@@ -10,8 +10,8 @@ let built: string | null = null;
 /** Compiles the Go server once per process and returns the binary path. */
 export function buildServer(): string {
   if (built) return built;
-  const out = join(mkdtempSync(join(tmpdir(), 'siatka-bin-')), process.platform === 'win32' ? 'siatka-server.exe' : 'siatka-server');
-  const r = spawnSync('go', ['build', '-o', out, './cmd/siatka-server'], { cwd: SERVER_DIR, stdio: 'inherit' });
+  const out = join(mkdtempSync(join(tmpdir(), 'hextrop-bin-')), process.platform === 'win32' ? 'hextrop-server.exe' : 'hextrop-server');
+  const r = spawnSync('go', ['build', '-o', out, './cmd/hextrop-server'], { cwd: SERVER_DIR, stdio: 'inherit' });
   if (r.status !== 0) throw new Error('go build failed');
   built = out;
   return out;
@@ -37,7 +37,7 @@ export interface RunningServer {
 
 export async function startServer(opts: { dbDir?: string; env?: Record<string, string> } = {}): Promise<RunningServer> {
   const bin = buildServer();
-  const dir = opts.dbDir ?? mkdtempSync(join(tmpdir(), 'siatka-db-'));
+  const dir = opts.dbDir ?? mkdtempSync(join(tmpdir(), 'hextrop-db-'));
   const ownsDir = !opts.dbDir;
   const dbPath = join(dir, 'e2e.db');
   const port = await freePort();
@@ -45,7 +45,7 @@ export async function startServer(opts: { dbDir?: string; env?: Record<string, s
   const url = `http://127.0.0.1:${port}`;
 
   const launch = async () => {
-    proc = spawn(bin, [], { env: { ...process.env, SIATKA_ADDR: `127.0.0.1:${port}`, SIATKA_DB: dbPath, ...opts.env }, stdio: ['ignore', 'ignore', 'inherit'] });
+    proc = spawn(bin, [], { env: { ...process.env, HEXTROP_ADDR: `127.0.0.1:${port}`, HEXTROP_DB: dbPath, ...opts.env }, stdio: ['ignore', 'ignore', 'inherit'] });
     for (let i = 0; i < 100; i++) {
       try {
         if ((await fetch(url + '/healthz')).ok) return;

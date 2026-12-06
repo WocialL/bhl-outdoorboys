@@ -1,22 +1,23 @@
 {
   "expo": {
-    "name": "Siatka",
-    "slug": "siatka",
+    "name": "Hextrop",
+    "slug": "hextrop",
     "version": "0.1.0",
     "orientation": "portrait",
-    "scheme": "siatka",
+    "scheme": "hextrop",
     "newArchEnabled": true,
     "ios": {
-      "bundleIdentifier": "pl.siatka.app",
+      "bundleIdentifier": "pl.hextrop.app",
       "infoPlist": {
-        "UIBackgroundModes": ["location"],
-        "NSLocationWhenInUseUsageDescription": "Siatka zapisuje, które fragmenty terenu przeszedłeś, aby nikt nie przeszukiwał ich drugi raz.",
+        "UIBackgroundModes": ["location", "bluetooth-central", "bluetooth-peripheral"],
+        "NSBluetoothAlwaysUsageDescription": "Bluetooth łączy telefony z tej samej akcji, które są obok siebie, aby wymieniały mapę pokrycia bez internetu.",
+        "NSLocationWhenInUseUsageDescription": "Hextrop zapisuje, które fragmenty terenu przeszedłeś, aby nikt nie przeszukiwał ich drugi raz.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Zezwól „zawsze”, aby zapisywać pokrycie terenu, gdy telefon jest w kieszeni.",
-        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true }
+        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": true }
       }
     },
     "android": {
-      "package": "pl.siatka.app",
+      "package": "pl.hextrop.app",
       "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_LOCATION", "CAMERA"]
     },
     "plugins": [

@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import type { OpStore } from '@siatka/core';
+import type { OpStore } from '@hextrop/core';
 
 // One local database for everything the phone must never lose: ops (the room's data), per-room metadata, and the
 // "current room" pointer. SQLite is durable across crashes and works with no network at all.
@@ -8,7 +8,7 @@ let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export function db(): Promise<SQLite.SQLiteDatabase> {
   dbPromise ??= (async () => {
-    const d = await SQLite.openDatabaseAsync('siatka.db');
+    const d = await SQLite.openDatabaseAsync('hextrop.db');
     await d.execAsync(`
       PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS app(k TEXT PRIMARY KEY, v TEXT NOT NULL);
