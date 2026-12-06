@@ -156,11 +156,21 @@ export function useRoomState(pkg: RoomPackage) {
     [session],
   );
   const removePin = useCallback((id: string) => void session?.resolveAlert(id), [session]);
+
+  /** Own SOS alerts still active (not resolved). Cancelling resolves them for every phone in the room. */
+  const mySos = useMemo(
+    () => alerts.filter((a) => a.kind === 3 && toHex(a.author) === session?.authorHex).map((a) => a.id),
+    [alerts, session],
+  );
+  const cancelSos = useCallback(async () => {
+    if (!session) throw new Error('Sesja nie jest gotowa');
+    for (const id of mySos) await session.resolveAlert(id);
+  }, [session, mySos]);
   const dismissAlert = useCallback(() => alert && setDismissed((d) => new Set(d).add(alert.id)), [alert]);
 
   const trail = useMemo(() => (session ? session.ownTrail.map((p) => ({ lat: p.lat, lng: p.lng })) : []), [session, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return { ids, cells, members, pins, me, alert, stats, sync, battery, trail, gps, code, markCell, addPin, removePin, dismissAlert };
+  return { ids, cells, members, pins, me, alert, stats, sync, battery, trail, gps, code, markCell, addPin, removePin, dismissAlert, sosActive: mySos.length > 0, cancelSos };
 }
 
 export function ago(ts: number, now = Date.now()): string {

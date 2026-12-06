@@ -20,6 +20,7 @@ type Props = {
   trail: LatLng[];
   selectedId: string | null;
   controlsTop?: number;
+  bottomInset?: number;
   onCellPress: (id: string) => void;
 };
 
@@ -81,7 +82,7 @@ const CoverageMap = forwardRef<CoverageMapHandle, Props>(function CoverageMap(p,
   }));
 
   return (
-    <BaseMap ref={base} center={p.center} zoom={15} me={p.me} controlsTop={p.controlsTop} onPress={({ lat, lng }) => p.onCellPress(h3.latLngToCell(lat, lng, p.res))}>
+    <BaseMap ref={base} center={p.center} zoom={15} me={p.me} controlsTop={p.controlsTop} bottomInset={p.bottomInset} onPress={({ lat, lng }) => p.onCellPress(h3.latLngToCell(lat, lng, p.res))}>
       <GeoJSONSource id="hexes" data={hexes}>
         <Layer id="hex-fill" type="fill" paint={{ 'fill-color': ['get', 'fill'] }} />
         <Layer id="hex-line" type="line" filter={['!', ['get', 'dashed']]} paint={{ 'line-color': ['get', 'stroke'], 'line-width': ['get', 'width'] }} />

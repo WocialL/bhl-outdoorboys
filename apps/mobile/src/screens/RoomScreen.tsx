@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as h3 from 'h3-js';
@@ -22,6 +22,7 @@ type ToastState = { text: string; onUndo?: () => void };
 
 export default function RoomScreen({ pkg, onLeave }: { pkg: RoomPackage; onLeave: () => void }) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const room = useRoomState(pkg);
   const mapRef = useRef<CoverageMapHandle>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -57,6 +58,15 @@ export default function RoomScreen({ pkg, onLeave }: { pkg: RoomPackage; onLeave
     room.addPin('trace', note || undefined).then((id) => undoable(`Zapisano pinezkę śladu${where}`, id), failed);
   };
   const sos = () => room.addPin('sos').then((id) => undoable(`Zapisano SOS${where}. Wyślemy, gdy tylko będzie łączność.`, id), failed);
+  const cancelSos = () =>
+    Alert.alert('Odwołać SOS?', 'Alarm zniknie u wszystkich w akcji.', [
+      { text: 'Nie', style: 'cancel' },
+      {
+        text: 'Odwołaj SOS',
+        style: 'destructive',
+        onPress: () => room.cancelSos().then(() => show({ text: 'SOS odwołany. Wyślemy, gdy tylko będzie łączność.' }), failed),
+      },
+    ]);
 
   const onCellPress = (id: string) => {
     if (room.cells[id]) setSelected(id);
@@ -66,7 +76,8 @@ export default function RoomScreen({ pkg, onLeave }: { pkg: RoomPackage; onLeave
     setSelected(null);
   };
 
-  const topAlert = insets.top + 8 + 56 + 24;
+  const topSos = insets.top + 8 + 56 + 64; // below the SOS button and its two-line hint
+  const topAlert = room.sosActive ? topSos + 84 : insets.top + 8 + 56 + 24;
   const topToast = topAlert + (room.alert ? 130 : 0);
   const ha = room.stats.areaHa.toFixed(1).replace('.', ',');
 
@@ -83,7 +94,8 @@ export default function RoomScreen({ pkg, onLeave }: { pkg: RoomPackage; onLeave
         me={room.me}
         trail={room.trail}
         selectedId={selected}
-        controlsTop={insets.top + 150}
+        controlsTop={room.sosActive ? topSos + 84 : insets.top + 150}
+        bottomInset={Math.round(height * 0.48)}
         onCellPress={onCellPress}
       />
 
@@ -94,6 +106,15 @@ export default function RoomScreen({ pkg, onLeave }: { pkg: RoomPackage; onLeave
           <Text style={styles.hint}>Przytrzymaj 2 s</Text>
         </View>
       </View>
+
+      {room.sosActive && (
+        <View style={[styles.mySos, { top: topSos }]} accessibilityRole="alert">
+          <Text style={styles.mySosText}>Twój SOS jest aktywny</Text>
+          <Pressable onPress={cancelSos} accessibilityRole="button" accessibilityLabel="Odwołaj SOS" style={styles.mySosBtn} hitSlop={4}>
+            <Text style={styles.mySosBtnText}>Odwołaj</Text>
+          </Pressable>
+        </View>
+      )}
 
       {room.alert && (
         <AlertBanner
@@ -194,6 +215,13 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.surface },
   top: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   sos: { alignItems: 'center', gap: 4, width: 64 },
+  mySos: {
+    position: 'absolute', left: 16, right: 16, minHeight: 72, borderRadius: radius.button, backgroundColor: colors.danger,
+    paddingVertical: 12, paddingLeft: 16, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 12,
+  },
+  mySosText: { flex: 1, fontFamily: fonts.black, fontSize: 17, color: '#FFFFFF' },
+  mySosBtn: { minHeight: 48, borderRadius: 12, paddingHorizontal: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  mySosBtnText: { fontFamily: fonts.black, fontSize: 16, color: colors.danger },
   hint: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted, textAlign: 'center', backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 6, paddingHorizontal: 4 },
   sheet: { borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: colors.bg },
   body: { paddingHorizontal: 20, gap: 16 },

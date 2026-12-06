@@ -19,6 +19,7 @@ export default function CreateRoomScreen({ onCreated, onBack }: Props) {
   const [name, setName] = useState('');
   const [ipp, setIpp] = useState<LatLng | null>(null);
   const [pkg, setPkg] = useState<RoomPackage | null>(null);
+  const [sheetH, setSheetH] = useState(0);
 
   // Promień obszaru w metrach: odległość między środkami sąsiednich komórek to bok × √3.
   const radiusM = Math.round(DEFAULT_RING_K * Math.sqrt(3) * h3.getHexagonEdgeLengthAvg(DEFAULT_RES, h3.UNITS.m));
@@ -42,7 +43,7 @@ export default function CreateRoomScreen({ onCreated, onBack }: Props) {
 
   return (
     <View style={styles.root}>
-      <BaseMap center={START} zoom={14} onPress={(p) => { if (!pkg) setIpp(p); }}>
+      <BaseMap center={START} zoom={14} bottomInset={sheetH} onPress={(p) => { if (!pkg) setIpp(p); }}>
         {ipp && (
           <GeoJSONSource id="area" data={circlePolygon(ipp, radiusM)}>
             <Layer id="area-fill" type="fill" paint={{ 'fill-color': 'rgba(52,209,134,0.18)' }} />
@@ -57,7 +58,7 @@ export default function CreateRoomScreen({ onCreated, onBack }: Props) {
       </BaseMap>
 
       <KeyboardAvoidingView style={styles.kav} behavior={Platform.OS === 'ios' ? 'padding' : undefined} pointerEvents="box-none">
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} onLayout={(e) => setSheetH(e.nativeEvent.layout.height)}>
           <View style={styles.handle} />
 
           {!pkg ? (

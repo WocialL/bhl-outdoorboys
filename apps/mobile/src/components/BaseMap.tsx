@@ -1,6 +1,6 @@
-import React, { type ReactNode, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import React, { type ReactNode, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Camera, type CameraRef, Map, type MapProps, type MapRef } from '@maplibre/maplibre-react-native';
+import { Camera, type CameraRef, Map, type MapProps, type MapRef, Marker } from '@maplibre/maplibre-react-native';
 import * as Location from 'expo-location';
 import { colors, fonts } from '../theme';
 import type { LatLng } from '../state/types';
@@ -24,6 +24,8 @@ type Props = {
   me?: LatLng | null;
   /** Distance of the zoom/locate buttons from the top of the screen. */
   controlsTop?: number;
+  /** Height of whatever covers the bottom of the map (a sheet), so "center on me" lands in the visible part. */
+  bottomInset?: number;
   onPress?: (p: LatLng) => void;
   ref?: Ref<BaseMapHandle>;
   children?: ReactNode;
@@ -38,13 +40,32 @@ async function locateOnce(): Promise<LatLng | null> {
   return { lat: l.coords.latitude, lng: l.coords.longitude };
 }
 
-export default function BaseMap({ center, zoom, interactive = true, me, controlsTop = 200, onPress, ref, children }: Props) {
+export default function BaseMap({ center, zoom, interactive = true, me, controlsTop = 200, bottomInset = 0, onPress, ref, children }: Props) {
   const map = useRef<MapRef>(null);
   const camera = useRef<CameraRef>(null);
   const [locating, setLocating] = useState(false);
   const [locateFailed, setLocateFailed] = useState(false);
+  // Own position found via the locate button when the parent has no session fix to give (e.g. creating an action).
+  // Once located we keep following it in the foreground so the dot does not go stale.
+  const [located, setLocated] = useState<LatLng | null>(null);
+  const watch = useRef<Location.LocationSubscription | null>(null);
+  const alive = useRef(true);
+  useEffect(() => () => {
+    alive.current = false;
+    watch.current?.remove();
+  }, []);
 
-  const flyTo = (p: LatLng, z = LOCATE_ZOOM) => camera.current?.easeTo({ center: [p.lng, p.lat], zoom: z, duration: 500 });
+  const follow = async () => {
+    if (watch.current) return;
+    const sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.Balanced, distanceInterval: 5 }, (l) =>
+      setLocated({ lat: l.coords.latitude, lng: l.coords.longitude }),
+    );
+    if (alive.current && !watch.current) watch.current = sub;
+    else sub.remove();
+  };
+
+  const flyTo = (p: LatLng, z = LOCATE_ZOOM) =>
+    camera.current?.easeTo({ center: [p.lng, p.lat], zoom: z, padding: { top: 0, left: 0, right: 0, bottom: bottomInset }, duration: 500 });
   useImperativeHandle(ref, () => ({ flyTo }));
 
   const zoomBy = async (d: number) => {
@@ -59,8 +80,11 @@ export default function BaseMap({ center, zoom, interactive = true, me, controls
     setLocating(true);
     try {
       const p = await locateOnce();
-      if (p) flyTo(p);
-      else setLocateFailed(true);
+      if (p) {
+        flyTo(p);
+        setLocated(p);
+        void follow().catch(() => {});
+      } else setLocateFailed(true);
     } catch {
       setLocateFailed(true);
     } finally {
@@ -94,6 +118,11 @@ export default function BaseMap({ center, zoom, interactive = true, me, controls
       >
         <Camera ref={camera} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} initialViewState={{ center: [center.lng, center.lat], zoom }} />
         {children}
+        {!me && located && (
+          <Marker id="me-located" lngLat={[located.lng, located.lat]} anchor="center">
+            <View style={styles.me} />
+          </Marker>
+        )}
       </Map>
 
       {interactive && (
@@ -157,6 +186,7 @@ const styles = StyleSheet.create({
   },
   btn: { width: BTN, height: BTN, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   failed: { borderWidth: 2, borderColor: colors.danger },
+  me: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#2F6BFF', borderWidth: 4, borderColor: '#FFFFFF' },
   sep: { height: 1, backgroundColor: colors.line, marginHorizontal: 8 },
   glyph: { fontFamily: fonts.black, fontSize: 28, lineHeight: 32, color: colors.text },
   icon: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
